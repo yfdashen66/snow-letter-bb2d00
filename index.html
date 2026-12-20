@@ -608,37 +608,60 @@ function equipDialogs() {
 }
 equipDialogs();
 
-// The whole card is usable from the initial response. Enhance it from this origin
-// after first paint, without making a missing image or font block a letter.
+// The initial document contains all the artwork. Keep these smaller images
+// visible if an optional download fails. Never request the same artwork twice.
 function loadFineArt() {
-  const enhance = () => {
-    const warm = (src,update) => {
-      const image = new Image();
-      image.decoding='async';
-      image.onload=()=>update(src);
-      image.src=src;
-    };
-    for(const el of document.querySelectorAll('img[data-full]')) {
-      warm(el.dataset.full, src=>{
-        const apply=()=>{el.src=src;};
+  async function warm(path,apply) {
+    let url;
+    try {
+      const res=await fetch(path,{referrerPolicy:'no-referrer',priority:'low'});
+      if(!res.ok)return;
+      const file=await res.blob();
+      if(file.type!=='image/webp')return;
+      url=URL.createObjectURL(file);
+      const decoded=new Image();
+      await new Promise((resolve,reject)=>{
+        decoded.onload=resolve; decoded.onerror=reject; decoded.src=url;
+      });
+      // The page owns these six URLs until it unloads, including when cached
+      // for a subsequent Back navigation. They contain public artwork only.
+      apply(url);
+    } catch (_) {if(url)URL.revokeObjectURL(url);}
+  }
+  function enhance() {
+    const jobs=[];
+    for(const selector of ['.front img','.picture img','.letter img','#paperArt','#waxArt']) {
+      const el=document.querySelector(selector);
+      if(!el || !el.dataset.full)continue;
+      jobs.push(()=>warm(el.dataset.full,url=>{
+        const apply=()=>{el.src=url;};
         const post=byId('post');
         if(el.id==='paperArt' && post.open)post.addEventListener('close',apply,{once:true});
         else apply();
-      });
+      }));
     }
     const bg=matchMedia('(max-aspect-ratio: 4/5)').matches?'portrait':'forest';
-    warm('assets/'+bg+'.webp',src=>document.documentElement.style.setProperty('--'+bg,'url("'+src+'")'));
+    jobs.push(()=>warm('assets/'+bg+'.webp',url=>document.documentElement.style.setProperty('--'+bg,'url("'+url+'")')));
     if(window.FontFace && document.fonts) {
-      const face=new FontFace('WenKai',"url('assets/wish.woff') format('woff')");
-      face.load().then(f=>{
-        document.fonts.add(f);
-        document.dispatchEvent(new Event('winter:typeface'));
-      }).catch(()=>{});
+      jobs.splice(2,0,async()=>{
+        try {
+          const face=new FontFace('WenKai',"url('assets/wish.woff') format('woff')");
+          document.fonts.add(await face.load());
+          document.dispatchEvent(new Event('winter:typeface'));
+        } catch (_) {}
+      });
     }
-  };
+    async function run(){while(jobs.length)await jobs.shift()();}
+    run();run();
+  }
   const schedule=()=>setTimeout(enhance,40);
-  if(document.readyState==='complete')schedule();
-  else window.addEventListener('load',schedule,{once:true});
+  const start=()=>{
+    const open=document.querySelector('dialog[open]');
+    if(open)open.addEventListener('close',schedule,{once:true});
+    else schedule();
+  };
+  if(document.readyState==='complete')start();
+  else window.addEventListener('load',start,{once:true});
 }
 </script>
   <script>// 整幅插画用 600 × 800 的坐标。用固定种子布置松枝，重播时每一粒星光都回到原处。
