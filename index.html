@@ -1,0 +1,1798 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b221d">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="format-detection" content="telephone=no,email=no,address=no">
+  <meta name="description" content="点亮圣诞树，揭开雪花火漆印，读一封写给你的信。">
+  <meta property="og:title" content="送你一封雪夜来信">
+  <meta property="og:description" content="点开贺卡，火漆印里还有一封信。">
+  <meta property="og:image" content="https://yfdashen66.github.io/snow-letter-bb2d00/assets/cover.webp">
+  <link rel="preload" as="font" href="assets/wish.woff" type="font/woff" crossorigin>
+  <title>送你一封雪夜来信</title>
+  <link rel="icon" href="data:,">
+  <style>@font-face {
+  font-family: 'WenKai';
+  src: url('assets/wish.woff') format('woff');
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --wine: #8c1918;
+  --ink: #4c281d;
+  --gold: #c28b39;
+  --cream: #ffe9ba;
+  --turn: 1.85s cubic-bezier(.55, .04, .27, 1);
+  --width: min(53vh, 44vw, 600px);
+  --width: min(53svh, 44vw, 600px);
+  --angle: -3.5deg;
+  --pan: 50%;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: #0b221d; font-family: WenKai, 'Kaiti SC', KaiTi, STKaiti, serif; }
+button {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+button:focus-visible { outline: 2px solid #fff4ce; outline-offset: 5px; }
+svg { width: 1.25em; height: 1.25em; stroke: currentColor; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.5; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); }
+
+main {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) calc(7svh + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+  overflow: hidden;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 44%, #335b4d55, transparent 64%),
+              url('assets/forest.webp') center / 100% 100% no-repeat;
+}
+#flurry { filter: blur(.75px); }
+[hidden] { display: none !important; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* 书脊是两页共用的旋转轴，展开时移到画面正中。 */
+.stage {
+  position: relative;
+  width: var(--width);
+  aspect-ratio: 3 / 4;
+  perspective: calc(var(--width) * 6.4);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.book, .leaf, .page, #turn { position: absolute; inset: 0; }
+.book, .leaf { transform-style: preserve-3d; transition: transform var(--turn); }
+.book { transform: translateX(0) rotateZ(var(--angle)) rotateY(-4deg) rotateX(3deg); }
+.leaf { pointer-events: none; transform-origin: left center; transform: rotateY(0deg); }
+.open .book { transform: translateX(var(--pan)) rotateZ(0deg) rotateY(0deg) rotateX(0deg); }
+.open .leaf { transform: rotateY(-176.5deg); }
+
+.page {
+  overflow: hidden;
+  border-radius: 2px 6px 6px 2px;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.page img { display: block; width: 100%; height: 100%; pointer-events: none; }
+.page::after, .letter::before, .picture::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.front {
+  background: #a11714;
+  transform: translateZ(1px);
+  box-shadow: 1px 1px 0 #edb571, 1px 2px 0 #632316, 4px 7px 15px #270e0844;
+}
+.front::after {
+  box-shadow: inset 0 0 0 1px #fff5cc59, inset 0 -3px 4px #42000066;
+  background: linear-gradient(90deg, #38040075, #fff7cd28 .9%, #50070740 1.7%, transparent 3.5%),
+              linear-gradient(120deg, #ffdda419, transparent 34%, #5800000b 76%, #31000021);
+}
+.picture {
+  transform: rotateY(180deg) translateZ(.5px);
+  border-radius: 6px 2px 2px 6px;
+  background: #12312d;
+  box-shadow: -1px 2px #f8cf96, -2px 4px #851a11, -5px 14px 26px #0006, -10px 22px 60px #0004;
+}
+.picture::after {
+  background: linear-gradient(to left, #201006a6, #22120838 4%, transparent 11%, #ffefc308 22%, transparent 55%);
+  box-shadow: inset 0 1px 1px #fff6cc70;
+}
+.letter {
+  container-type: inline-size;
+  background: #fff0d7;
+  color: #513125;
+  transform: translateZ(-1px);
+  box-shadow: 1px 1px #ffe9bb, 2px 2px #be9463, 3px 3px #fce5b8, 4px 4px #d4b787,
+              5px 5px #fce5b8, 6px 7px #711711, 8px 16px 24px #0007, 12px 26px 58px #0006;
+}
+.letter::after { background: linear-gradient(90deg, #431b0e80, #693d191f 4%, transparent 13%, #ffe8bb09 80%, #b77b190e); }
+.letter::before, .picture::before { background: #321306; opacity: .83; transition: opacity .95s ease-in .1s; }
+.picture::before { opacity: .52; }
+.open .letter::before { opacity: 0; transition: opacity 1.05s ease-out .32s; }
+.open .picture::before { opacity: 0; transition: opacity .9s ease-out .67s; }
+#turn { z-index: 3; border-radius: 4px; transform: translateZ(2px); }
+.open #turn { left: -100%; }
+#turn { touch-action: pan-y pinch-zoom; }
+
+/* 沿烫金字的形状扫过一层反光，灯光分别落在画中的灯泡上。 */
+.foil {
+  position: absolute;
+  inset: 0 0 58%;
+  -webkit-mask: var(--foil-mask) center / 100% 100%;
+  mask: var(--foil-mask) center / 100% 100%;
+}
+.foil::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(112deg, transparent 30%, #fff9cb44 43%, #ffffe5c4 49%, #fffac566 53%, transparent 66%);
+  animation: sweep 8s ease-in-out infinite;
+}
+@keyframes sweep { 0%, 50% { transform: translateX(-100%); } 87%, 100% { transform: translateX(100%); } }
+.bulb {
+  position: absolute;
+  width: 9%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, white 3%, #fffad7 8%, #ffd053cc 18%, #ffac3588 32%, #ff8d0940 55%, transparent);
+  mix-blend-mode: screen;
+  animation: shine var(--period) ease-in-out var(--delay) infinite alternate;
+}
+.bulb.star { width: 18%; }
+.bulb.star::before {
+  content: '';
+  position: absolute;
+  inset: 4%;
+  background: #fffbcd;
+  clip-path: polygon(50% 0,52% 47%,95% 50%,52% 53%,50% 100%,48% 53%,5% 50%,48% 47%);
+}
+@keyframes shine {
+  0%, 15% { opacity: .12; transform: translate(-50%, -50%) scale(.46); }
+  90%, 100% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+}
+
+/* 正文放在金星分隔线和火漆印之间。名字和落款留白时，正文仍然居中。 */
+.wishes {
+  position: absolute;
+  inset: 38.2% 8.3% 24.2%;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 100%;
+  font-size: calc(var(--width) * .047);
+  font-size: 4.7cqw;
+  text-align: center;
+  color: var(--ink);
+}
+#ink { overflow-wrap: anywhere; line-height: 1.62; letter-spacing: .018em; }
+#ink p { margin: 0; }
+#dear, #from { color: var(--wine); }
+#dear { text-align: left; padding-left: .16em; }
+#dear:not(:empty) { margin-bottom: .36em; }
+#dear:not(:empty)::before { content: '致'; margin-right: .46em; color: #97661f; font-size: .9em; }
+#from { text-align: right; font-size: .94em; padding-right: .15em; }
+#from:not(:empty) { margin-top: .53em; }
+#from:not(:empty)::before { content: ''; display: inline-block; width: 1.6em; height: 1px; vertical-align: middle; background: #b0803d; margin-right: .5em; }
+#lines { white-space: pre-wrap; text-wrap: pretty; }
+#lines .blessing { color: var(--wine); margin-top: .34em; font-size: 1.15em; line-height: 1.45; letter-spacing: .055em; }
+#ink.long { line-height: 1.48; letter-spacing: .005em; }
+#ink.long #dear { margin-bottom: .15em; }
+#ink.long #from { margin-top: .18em; }
+.seal-light {
+  position: absolute; left: 50%; top: 83.7%; width: 37%; aspect-ratio: 1;
+  transform: translate(-50%, -50%); opacity: 0;
+  background: radial-gradient(closest-side, #fff5c9 1%, #ffe36790 24%, #ffb12f61 41%, transparent 100%);
+  mix-blend-mode: screen;
+}
+.open .bulb, .open .foil::after { animation-play-state: paused; }
+.book.panning { transition: transform .94s cubic-bezier(.56, .03, .2, 1); }
+#stardust { z-index: 5; }
+/* 金色小菱形是封面打开提示两端的书饰。 */
+.actions, .actions button, .controls, .controls button {
+  display: flex; align-items: center; justify-content: center;
+}
+.actions {
+  position: absolute; top: calc(100% + clamp(16px, 4.1svh, 56px)); left: 50%;
+  width: max-content; transform: translateX(-50%); gap: 18px; color: var(--cream);
+  font-size: clamp(17px, min(2.25svh, 5vw), 23px); text-shadow: 0 2px 7px #000b;
+}
+.actions::before, .actions::after {
+  content: ''; width: clamp(24px, 4.2vw, 80px); height: 8px;
+  background: linear-gradient(90deg, transparent, #f8d48e) left center / calc(100% - 6px) 1px no-repeat,
+              linear-gradient(#ffe3a0, #f5bf6e) right center / 8px 8px no-repeat;
+  clip-path: polygon(0 0,calc(100% - 8px) 0,calc(100% - 8px) 43%,calc(100% - 4px) 0,100% 50%,calc(100% - 4px) 100%,calc(100% - 8px) 57%,calc(100% - 8px) 100%,0 100%);
+}
+.actions::after { transform: rotate(180deg); }
+.actions button {
+  min-height: 44px; gap: .55em; letter-spacing: .13em; white-space: nowrap;
+  transition: transform .3s ease, color .3s; text-shadow: 0 2px 6px #0009;
+}
+.actions svg { flex: none; stroke-width: 1.5; }
+.actions span { margin-right: -.13em; }
+.opened-icon, .open .closed-icon, .open .actions::before, .open .actions::after, .actions #read,
+#card:not(.open) #replay, #card:not(.open) #accept { display: none; }
+.open .opened-icon { display: block; }
+.open .actions {
+  display: grid; grid-template-columns: 1fr auto 1fr; gap: clamp(18px, 2.1vw, 34px);
+  font-size: clamp(15px, 2.03svh, 20px);
+}
+.open .actions button:not(.ribbon) { letter-spacing: .065em; gap: .43em; }
+.open #toggle { grid-column: 3; grid-row: 1; }
+#replay { grid-column: 1; grid-row: 1; }
+#accept, #read { grid-column: 2; grid-row: 1; }
+.ribbon {
+  position: relative; isolation: isolate; border: 1px solid #f6d087; border-radius: .55em;
+  color: #ffedc2; background: linear-gradient(108deg,#801916 1%,#b12d22 47%,#83130f 100%);
+  box-shadow: 0 2px 0 #5d1007, 0 3px 0 #fadc9077, 0 7px 20px #160a0555;
+  text-shadow: 0 1px 2px #531006; font-size: 1.16em; letter-spacing: .085em;
+  padding: .61em 1.32em; line-height: 1.36;
+}
+.ribbon::before { content:''; position:absolute; inset: 3px; border: 1px solid #ffdc927a; border-radius: .38em; pointer-events: none; }
+.actions .ribbon { min-width: 10.6em; }
+#accept svg { fill: #ffdf8b22; }
+.controls {
+  position:absolute; width:max-content; white-space: nowrap; top:calc(env(safe-area-inset-top) + clamp(14px, 3svh, 40px));
+  right:calc(env(safe-area-inset-right) + clamp(16px, 2.6vw, 46px)); gap: 12px;
+}
+.controls button {
+  flex:none; width: 44px; height: 44px; font-size: 17px; color: var(--cream);
+  border: 1px solid #f8d8999c; border-radius: 50%; background: #0e211bdb;
+  box-shadow: 0 2px 12px #0002;
+  transition: transform .3s ease, color .3s, background-color .3s;
+}
+#music[aria-pressed="true"] { color: #372510; background: #ffe4aa; }
+#motion[aria-pressed="false"] { color: #d1c6ada6; border-color: #ffdd9b5c; }
+button:disabled { opacity: .48; cursor: default; }
+button:active { opacity: .88; }
+@media (hover: hover) {
+  .actions button:hover { color: #fffbe8; transform: translateY(-2px); }
+  .controls button:hover { transform: translateY(-2px); background-color: #304a39; }
+  .ribbon:hover { background: linear-gradient(108deg, #941c14, #c73b25 48%, #911b12); }
+  #shrink:hover { background: #e8c78047; }
+}
+@media (pointer: fine) { html { overscroll-behavior: none; } }
+/* 放大阅读 */
+#zoom { display:none; }
+.open.compact-letter:not(.show-picture) #zoom { display:flex; }
+.open.compact-letter:not(.show-picture) #turn { cursor: zoom-in; }
+#reading article { border: 3px double #b88740a6; border-radius: 4px; position:relative; padding: 24px 8%; font-size:clamp(18px,4.8vw,22px); line-height:1.72; overflow-wrap:anywhere; }
+#reading p { margin:0; }
+#reading .rule { margin-top: 0; }
+#largeText { white-space: pre-wrap; }
+#largeDear:not(:empty) { color:var(--wine); padding-bottom:.56em; }
+#largeDear:not(:empty)::before { content:'致 '; color:#97661f; }
+#largeFrom:not(:empty) { color:var(--wine); padding-top:.64em; text-align:right; }
+#largeFrom:not(:empty)::before { content:'—— '; color:#97661f; }
+#reading button:focus-visible { outline: 2px solid #973a24; outline-offset: -2px; }
+@media (max-height: 460px) { #reading article { padding: 10px 7% 16px; font-size:18px; line-height:1.48; } }
+#reading {
+  color-scheme: light; color: var(--ink); background: #fff2d9;
+  background-image: radial-gradient(ellipse at 50% 37%, #fffbec, #fff0d5 78%, #f4dcb5);
+  width: min(440px, calc(100vw - 26px)); max-width: none;
+  max-height: calc(100svh - 32px); max-height: calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding: 8px; border-radius: 9px; border: 1px solid #c5a363; box-shadow: 0 26px 95px #0009;
+  overscroll-behavior: contain;
+}
+#reading::backdrop { background: #001c18b8; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.rule { display: flex; gap: 10px; align-items: center; justify-content:center; color: #b7893c; margin:5px 0 12px; }
+.rule::before, .rule::after { content:''; width: 19%; height:1px; background: linear-gradient(90deg, transparent, #c89344); }
+.rule::after { transform: scaleX(-1); }
+#shrink { position:absolute; top:0; right:0; width:44px; height:44px; color: #855e36; }
+@media (max-height: 660px) { .rule { margin: 0; } }
+@media (min-aspect-ratio: 7/4) { main { background-size: cover; } }
+@media (max-aspect-ratio: 7/5) {
+  .controls { top: calc(12px + env(safe-area-inset-top)); }
+}
+/* 窄屏保留一点相邻页面和书脊，可以轻触或左右滑动翻看。 */
+@media (max-aspect-ratio: 9/10), (max-width: 700px) and (max-aspect-ratio: 6/5) {
+  :root { --width: min(86vw, 54vh, 600px); --width: min(86vw, 54svh, 600px); --pan: 0%; }
+  .open.show-picture { --pan: 100%; }
+  .open.show-picture .actions #read { display:flex; }
+  .show-picture .wishes { opacity: 0; }
+  .wishes { transition:opacity .28s ease; }
+  .open:not(.show-picture) .wishes { transition-delay:.23s; }
+  .open.show-picture .actions #accept { display:none; }
+  .controls { right:auto; left:50%; transform:translateX(-50%); gap: 10px; }
+  .actions { gap: 13px; }
+  .open .actions { gap: clamp(6px, 2.65vw, 19px); font-size: clamp(14px, 4vw, 18px); }
+  .actions .ribbon { min-width: 9em; padding: .68em .78em; font-size:1.08em; letter-spacing:.045em; gap:.38em; }
+  .open .actions button:not(.ribbon) { min-width: 4.2em; gap:.3em; letter-spacing:.04em; }
+  .open .actions span { margin-right: 0; }
+}
+@media (max-aspect-ratio: 4/5) {
+  main { background-image: radial-gradient(ellipse at 50% 46%, #47736561, transparent 65%), url('assets/portrait.webp'); }
+  .controls { top: calc(3.8svh + env(safe-area-inset-top)); }
+}
+@media (max-height: 690px) and (min-aspect-ratio: 6/5) {
+  :root { --width: min(52vh, 42vw); --width: min(52svh, 42vw); }
+  main { padding-bottom: max(8svh, 36px); }
+  .controls { top: calc(7px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); gap: 8px; }
+  .actions { top: calc(100% + 2.28svh); }
+}
+@media (max-height: 540px) {
+  :root { --width: min(51vh, 80vw); --width: min(51svh, 80vw); --angle:-2deg; }
+  main { padding-bottom: max(9vh, 39px); }
+  .controls { top: calc(6px + env(safe-area-inset-top)); gap: 6px; }
+  .controls button { width: 38px; height: 38px; font-size: 15px; }
+  .actions { top:calc(100% + 2svh); font-size:16px; }
+  .open .actions { font-size:14px; gap: 12px; }
+  .actions .ribbon { padding: .42em .88em; }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 6/5) {
+  .controls { flex-direction: column; top:50%; transform:translateY(-50%); left:auto; right:1.5vw; }
+  :root { --width: min(52svh, 38vw); }
+}
+@media (max-width: 440px) and (max-height: 540px) {
+  .open .actions { gap: 5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --turn: 0s; --angle: 0deg; }
+  .book.panning, .letter::before, .picture::before, .actions button, .controls button, .wishes { transition: none !important; }
+}
+.still .bulb, .still .foil::after { animation: none; opacity: 0; }
+.still .book, .still .leaf, .still .letter::before, .still .picture::before { transition: none; }
+/* 烫金蒙版内嵌，以便本地打开也能显示。 */
+:root { --foil-mask: url("data:image/png;base64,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"); }
+
+
+/* 原画中的雪花火漆随纸页一起移动。按钮在翻页热区上方，窄屏仍可点到。 */
+#seal {
+  --stamp: calc(var(--width) * .20);
+  position:absolute; left:50%; top:83.98%; z-index:4; transform:translate3d(-50%,-50%,3px);
+  width:max(44px,var(--stamp)); aspect-ratio:1; border-radius:50%; color:#912318;
+  font-size:clamp(10px, calc(var(--width) * .035), 19px);
+}
+#seal:focus-visible { outline:2px solid #9b3213; outline-offset:1px; }
+#seal:active { opacity:1; }
+.wax, .glints, .halo { position:absolute; width:var(--stamp); height:var(--stamp); top:50%; left:50%; translate:-50% -50%; pointer-events:none; }
+.wax { transform:scale(1.015); transition:transform .42s cubic-bezier(.2,.9,.25,1.4),filter .35s; }
+.wax img { width:100%; height:100%; display:block; }
+.wax::after { content:''; position:absolute; inset:4%; border-radius:50%; mix-blend-mode:screen;
+  background:linear-gradient(118deg,transparent 42%,#ffd89922 46%,#fff1ac84 50%,#ffe89b29 54%,transparent 58%) 100% 50% / 330% 100%;
+  animation:wax-sheen 5.3s ease-in-out .35s infinite; }
+@keyframes wax-sheen { 0%,35% {background-position:100% 50%;} 59%,100% {background-position:0 50%;} }
+.halo::before { content:''; position:absolute; inset:-22%; border-radius:50%;
+  background:radial-gradient(closest-side,#ffdd6699 55%,#ffc23496 61%,#ffc64533 75%,#ffc95700 98%);
+  animation:warm-wax 3.4s ease-in-out infinite alternate; }
+@keyframes warm-wax { 0%,16%{ opacity:.28; transform:scale(.82); } 82%,100%{ opacity:1; transform:scale(1.09); } }
+.glints i { position:absolute; background:radial-gradient(closest-side,#fff,#fffbbb 51%,#fdb22c 100%);
+  clip-path:polygon(50% 0,57% 37%,67% 44%,100% 50%,66% 56%,56% 64%,50% 100%,44% 64%,34% 56%,0 50%,34% 44%,43% 37%);
+  animation:glint 3.75s ease-in-out infinite; }
+.glints { filter:drop-shadow(0 0 3px #ffb531); }
+.glints i:nth-child(1) { width:25%; height:33%; top:-5%; left:64%; }
+.glints i:nth-child(2) { width:19%; height:25%; left:-1%; top:58%; animation-delay:-1.8s; }
+.glints i:nth-child(3) { width:12%; height:18%; top:54%; right:-4%; animation-delay:-.52s; }
+@keyframes glint { 0%,12%,80%,100% { opacity:0; transform:scale(.18) rotate(-15deg); } 32% { opacity:1; transform:scale(1.07) rotate(4deg); } 52%{opacity:.5; transform:scale(.56) rotate(13deg);} }
+.seal-hint { position:absolute; left:50%; top:calc(50% + var(--width)*.127); transform:translate(-50%,-50%); display:flex; align-items:center; gap:.52em;
+  color:#8d391e; white-space:nowrap; line-height:1.3; letter-spacing:.105em; text-shadow:0 1px #fff9e9; transition:color .25s; }
+.seal-hint::before, .seal-hint::after { content:''; width:1.7em; height:1px; background:linear-gradient(90deg,transparent,#ae7227); }
+.seal-hint::after { transform:scaleX(-1); }
+.seal-hint::before { margin-right:.105em; }
+@media (hover:hover) {
+  #seal:hover .wax, #seal:focus-visible .wax { transform:translateY(-3%) rotate(-9deg) scale(1.12); filter:brightness(1.11) drop-shadow(0 3px 3px #5a100856); }
+  #seal:hover .seal-hint { color:#ab0e0b; }
+  #tuck:hover { color:#fff9e3; transform:translateY(-2px); }
+}
+#seal:active .wax { transform:scale(.96); transition-duration:.1s; }
+.still .wax::after, .still .glints, .still .halo { display:none; }
+.still .wax { transition:none; }
+@media (max-height:430px) { .seal-hint {top:calc(50% + var(--width)*.123);font-size:9px;} }
+/* 纸张与按钮分开绘制，存图只包含画和信。横屏手机把折页摊开并排阅读。 */
+#post {
+  margin:0; position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none;
+  border:0; background:transparent; overflow:auto; overscroll-behavior:contain; color:var(--cream);
+  --safe-y:calc(env(safe-area-inset-top) + env(safe-area-inset-bottom));
+  --safe-x:calc(env(safe-area-inset-left) + env(safe-area-inset-right));
+  padding:calc(12px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(25px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
+}
+#post[open] {display:grid; place-items:safe center;}
+#post::backdrop { background:#001810ae; -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px); }
+#post.moving::backdrop { animation:veil-in .5s ease-out both; }
+#post.moving.closing::backdrop { animation:veil-out .38s ease-in both; }
+@keyframes veil-in { from{opacity:0;} to{opacity:1;} }
+@keyframes veil-out { from{opacity:1;} to{opacity:0;} }
+.post-layout { position:relative; width:min(92vw,calc((100vh - 107px)*.8),544px); width:min(92vw,calc(100vw - var(--safe-x) - 22px),max(280px,calc((100dvh - var(--safe-y) - 109px)*.8)),560px); }
+.post-sheet { position:relative; width:100%; aspect-ratio:4/5; perspective:1500px;
+  filter:drop-shadow(0 18px 26px #0008) drop-shadow(0 3px 1px #4b2509aa); }
+.post-top,.post-fold { position:absolute; inset:0; background:#fff0d3; border-radius:5px; }
+.post-top { overflow:hidden; box-shadow:0 1px #c4a267,0 3px #e4c994; }
+.post-top img, #letterpress { position:absolute; inset:0; width:100%; height:auto; display:block; }
+#keepsake { -webkit-touch-callout:default; }
+#snowglobe { height:50%; }
+.post-fold { display:none; top:50%; border-radius:0 0 5px 5px; transform-origin:50% 0; transform-style:preserve-3d; }
+#post.folding .post-top {bottom:50%;border-radius:5px 5px 0 0; box-shadow:none;}
+#post.folding .post-fold {display:block;}
+#post.folding #snowglobe {height:100%;}
+#postBottom, .fold-back { border-radius:inherit; backface-visibility:hidden; -webkit-backface-visibility:hidden; }
+#postBottom { transform: translateZ(.4px); }
+.fold-back { position:absolute; inset:0; transform:rotateX(180deg) translateZ(.4px);
+  background:radial-gradient(ellipse at 50% 44%,#fff7e6,#f4dfb7); box-shadow:inset 0 0 0 7px #ffefcf,inset 0 0 0 8px #b4843b; }
+.fold-back::before, .fold-back::after { content:''; position:absolute; inset:9px; }
+.fold-back::before {background:linear-gradient(143deg, transparent 49.7%, #d5b072 50%, #fff4dc 50.4%) left / 50% 100% no-repeat,
+  linear-gradient(-143deg, transparent 49.7%, #d5b072 50%, #fff4dc 50.4%) right / 50% 100% no-repeat;}
+.fold-back::after { background:linear-gradient(180deg,#f2dbb5,#fffaeb 48%,#d3ac65 58%,#986029 61%);clip-path:polygon(0 0,100% 0,52% 59%,50% 60%,48% 59%); }
+.fold-back img { position:absolute; left:50%; top:57%; width:19%;height:auto;transform:translate(-50%,-50%);filter:drop-shadow(0 3px 3px #75340080);z-index:1; }
+#tuck:focus-visible {outline-offset:3px;border-radius:6px;}
+#seal:hover .wax::after {opacity:.63;}
+.post-fold::after { content:''; position:absolute; inset:0; transform: translateZ(.7px); backface-visibility:hidden; pointer-events:none; background:linear-gradient(#4b1d0470,transparent 80%);opacity:0; }
+.folding .post-fold::after { animation:foldshade 1.02s ease-out both; }
+@keyframes foldshade { 0%,50% {opacity:1;} 100%{opacity:0;} }
+.post-actions, .post-actions button { display:flex; align-items:center; justify-content:center; }
+.post-actions { gap:clamp(16px,3.1vw,38px); margin-top:clamp(16px,2.8svh,29px); font-size:clamp(15px,2.2svh,19px); white-space:nowrap; }
+.post-actions button { font-size:1em; min-height:44px; gap:.45em; letter-spacing:.075em; text-shadow:0 2px 5px #0007; }
+#tuck { transition:transform .3s,color .3s; }
+#keep { font-size:1.06em; padding:.55em 1.12em; }
+#postStatus { position:absolute; top:calc(100% + 5px); left:0; margin:0; width:100%; text-align:center; font-size:14px; text-shadow:0 1px 5px #000; }
+.unseal-fx { position:fixed; inset:0; overflow:hidden; pointer-events:none; }
+.unseal-fx img, .unseal-fx i { position:absolute; translate:-50% -50%; }
+.unseal-fx img { filter:drop-shadow(1px 4px 6px #63260587); }
+.unseal-fx i { aspect-ratio:1; background:radial-gradient(closest-side, #fff 5%,#fffaac 20%,#ffc02a94 45%,transparent 100%); }
+.unseal-fx i:nth-child(3n) { clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);background:#fff1a0; }
+@media (max-height:520px) and (min-aspect-ratio:6/5) {
+  #post {padding-block:calc(5px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-bottom));}
+  .post-layout {width:min(91vw,calc(100vw - var(--safe-x) - 22px),calc((100dvh - var(--safe-y) - 85px)*3.2),970px);}
+  .post-sheet { aspect-ratio:3.2; }
+  .post-top,#post.folding .post-top { right:50%;bottom:0; border-radius:4px 0 0 4px; }
+  .post-fold,#post.folding .post-fold { display:block; top:0; left:50%; border-radius:0 4px 4px 0; transform:none !important; }
+  .post-fold::after { opacity:0 !important; }
+  .post-fold {box-shadow:inset 2px 0 4px #8c642955, 0 1px #c4a267,0 3px #e4c994;}
+  #snowglobe { height:100%; }
+  .post-actions { margin-top:9px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #seal .wax::after, .glints, .halo { display:none; }
+  .wax,#tuck,.seal-hint { transition:none; }
+  #post *, #post::backdrop { animation:none !important; }
+}
+
+#handoff,.welcome {position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;overflow:auto;overscroll-behavior:contain;background:rgba(3,27,22,.69);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+.welcome {color:#ffedc2;background:#0b221d;text-align:center;line-height:1.8}
+.welcome div {max-width:21em}.welcome h1{font-size:23px;font-weight:500;letter-spacing:.09em}.welcome p{font-size:16px;margin:10px 4px}
+.envelope {color-scheme:light;color:var(--ink);background:radial-gradient(ellipse at 50% 37%,#fffbec,#fff0d5 78%,#f4dcb5);width:min(100%,398px);max-height:calc(100vh - 52px);max-height:calc(100dvh - 52px);overflow-y:auto;border:3px double #c5a363;outline:7px solid #fae5c2;box-shadow:0 25px 80px #0009;border-radius:5px;text-align:center;padding:24px clamp(13px,5vw,30px) 21px;line-height:1.65}
+.envelope h2 {font-weight:500;color:var(--wine);font-size:clamp(21px,5.6vw,25px);letter-spacing:.08em;margin:0}
+.envelope p {margin:.5em 0; font-size:17px;text-wrap:pretty}
+.envelope .quiet {font-size:14px;color:#765739}.envelope #copyMsg {margin:17px 0 0}
+.mailActions {display:grid;grid-template-columns: .8fr 1.3fr;gap:12px;margin:20px 0 0}
+.mailActions button {min-height:46px;padding:8px 3px;font-size:clamp(15px,4vw,17px);letter-spacing:.04em;white-space:nowrap}
+.mailActions button:focus-visible {outline:2px solid #973a24;outline-offset:4px}
+#closeHandoff {border:1px solid #b88545;color:#7c271a;border-radius:.55em}
+#address {padding:.6em;word-break:break-all;max-height:112px;overflow-y:auto;margin-top:12px;border-radius:6px;background-color:#fff8ed;border:1px solid #b99766;color:#49302b;font:14px/1.55 system-ui;text-align:left;-webkit-user-select:all;user-select:all;-webkit-touch-callout:default}
+#keepsake {user-select:auto;-webkit-touch-callout:default;-webkit-user-select:auto}
+dialog:not([open]){display:none} dialog.legacy[open]{display:block;position:fixed;inset:0;margin:auto;z-index:30;overflow:auto;height:fit-content;box-shadow:0 0 0 300vmax rgba(0,25,21,.8)}
+html.lightbox{overflow:hidden}html.lightbox #post.legacy{height:100%;display:grid;background:rgba(0,25,21,.7)}
+#postStatus {line-height:1.35} @media(max-height:620px){#postStatus{font-size:12px}}
+@supports not (height: 1svh){:root {--width:min(53vh,44vw,600px)}.controls{top:10px}.actions{top:calc(100% + 14px);font-size:17px} main{padding-bottom:7vh}.post-actions{margin-top:16px;font-size:16px}#reading{max-height:calc(100vh - 28px)}@media(max-aspect-ratio:9/10),(max-width:700px) and (max-aspect-ratio:6/5){:root{--width:min(86vw,53vh,600px)}}}
+
+</style>
+</head>
+<body>
+  <section class="welcome" id="start" role="status"><div><h1 id="startTitle">雪夜来信</h1><p id="startText">正在打开贺卡…</p><noscript>请用启用了 JavaScript 的浏览器打开这封信。</noscript></div></section>
+  <main id="card" hidden>
+    <h1 class="sr-only">圣诞星愿 · 雪夜来信</h1>
+    <canvas id="snow" aria-hidden="true"></canvas>
+    <div class="stage">
+      <div class="book">
+        <section class="page letter" id="letter" aria-hidden="true" aria-label="圣诞祝福">
+          <img src="assets/letter.webp" width="810" height="1080" alt="Merry Christmas">
+          <div class="wishes">
+            <div id="ink">
+              <p id="dear" dir="auto"></p>
+              <div id="lines" dir="auto"></div>
+              <p id="from" dir="auto"></p>
+            </div>
+          </div>
+          <div class="seal-light" aria-hidden="true"></div>
+        </section>
+        <div class="leaf" aria-hidden="true">
+          <div class="page front">
+            <img src="assets/cover.webp" width="810" height="1080" fetchpriority="high" alt="">
+            <div class="foil"></div>
+          </div>
+          <div class="page picture">
+            <img src="assets/night.webp" width="864" height="1152" alt="">
+            <canvas id="tree"></canvas>
+          </div>
+        </div>
+        <button type="button" id="turn" aria-label="打开圣诞贺卡" aria-expanded="false" aria-controls="letter"></button>
+        <button type="button" id="seal" aria-haspopup="dialog" aria-controls="post" aria-label="揭开火漆印，读悄悄话" hidden>
+          <span class="halo" aria-hidden="true"></span>
+          <span class="wax" aria-hidden="true"><img id="waxArt" src="assets/wax.webp" alt="" width="162" height="162"></span>
+          <span class="glints" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="seal-hint" aria-hidden="true">轻触拆信</span>
+        </button>
+      </div>
+      <nav class="actions" aria-label="贺卡操作">
+        <button type="button" id="toggle" aria-expanded="false" aria-controls="letter">
+          <svg viewBox="0 0 26 24" aria-hidden="true">
+            <path class="closed-icon" d="M3 5h20a1.5 1.5 0 0 1 1.5 1.5v12A1.5 1.5 0 0 1 23 20H3a1.5 1.5 0 0 1-1.5-1.5v-12A1.5 1.5 0 0 1 3 5Zm-1 1 11 8 11-8M2 19l7-7m15 7-7-7"/>
+            <path class="opened-icon" d="M2 10 13 2l11 8v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Zm0 0 11 6.5L24 10M2.6 20l7-5.5M23.4 20l-7-5.5"/>
+          </svg>
+          <span>轻触打开贺卡</span>
+        </button>
+        <button type="button" id="replay" aria-label="重播圣诞树点灯动画">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 4.5v5.8h5.8M4 10a8.4 8.4 0 1 1 .66 6.1"/></svg>
+          <span>重播点灯</span>
+        </button>
+        <button type="button" id="read" class="ribbon" aria-controls="letter">
+          <span>读祝福</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-6-6 6 6-6 6"/></svg>
+        </button>
+        <button type="button" id="accept" class="ribbon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4c.9 7.5 2.5 9.1 9 10-6.5.9-8.1 2.5-9 9-.9-6.5-2.5-8.1-9-9 6.5-.9 8.1-2.5 9-10Z"/><path d="M19 1v7m-3.5-3.5h7"/></svg>
+          <span>收下这份祝福</span>
+        </button>
+      </nav>
+    </div>
+    <canvas id="flurry" aria-hidden="true"></canvas>
+    <canvas id="stardust" aria-hidden="true"></canvas>
+    <div class="controls">
+      <button type="button" id="zoom" aria-label="放大阅读祝福" title="放大阅读祝福" aria-haspopup="dialog" aria-controls="reading">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.4" cy="10.4" r="7.7"/><path d="m16 16 5 5M7 10.4h6.8M10.4 7v6.8"/></svg>
+      </button>
+      <button type="button" id="motion" aria-pressed="true" aria-label="暂停飘雪和星光" title="暂停飘雪和星光">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path id="crystal" d="M12 1.5v21m-3-19 3 3 3-3m-6 17 3-3 3 3"/><use href="#crystal" transform="rotate(60 12 12)"/><use href="#crystal" transform="rotate(120 12 12)"/></svg>
+      </button>
+      <button type="button" id="music" aria-pressed="false" aria-label="播放冬日铃音" title="播放冬日铃音">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-3v12M9 9l11-3"/><g fill="currentColor" stroke="none"><ellipse cx="6" cy="18" rx="3.7" ry="2.9" transform="rotate(-18 6 18)"/><ellipse cx="17" cy="15" rx="3.7" ry="2.9" transform="rotate(-18 17 15)"/></g></svg>
+      </button>
+    </div>
+    <div class="sr-only" role="status" id="status"></div>
+  </main>
+  <dialog id="post" aria-label="火漆印里的悄悄话" aria-describedby="dear postWords from">
+    <div class="post-layout">
+      <div class="post-sheet">
+        <div class="post-top">
+          <img id="paperArt" src="assets/post.webp" width="1440" height="1800" alt="雪夜里，知更鸟把一封信递给红围巾小鹿，一颗金星在它们之间亮起。">
+          <canvas id="letterpress" width="1440" height="1800" aria-hidden="true"></canvas>
+          <canvas id="snowglobe" aria-hidden="true"></canvas>
+        </div>
+        <div class="post-fold" aria-hidden="true"><canvas id="postBottom" width="1440" height="900"></canvas><div class="fold-back"></div></div>
+      </div>
+      <p class="sr-only" id="postWords" dir="auto"></p>
+      <nav class="post-actions" aria-label="明信片操作">
+        <button type="button" id="tuck" autofocus>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 2 11l7 7M2 11h12q7 0 7 8"/></svg>收好信笺
+        </button>
+        <button type="button" id="keep" class="ribbon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>保存明信片
+        </button>
+      </nav>
+      <p id="postStatus" role="status"></p>
+    </div>
+    <div class="unseal-fx" aria-hidden="true"></div>
+  </dialog>
+  <dialog id="reading" aria-label="放大阅读祝福">
+    <article>
+      <button type="button" id="shrink" aria-label="返回贺卡"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+      <div class="rule" aria-hidden="true">✦</div>
+      <p id="largeDear" dir="auto"></p>
+      <p id="largeText" dir="auto"></p>
+      <p id="largeFrom" dir="auto"></p>
+    </article>
+  </dialog>
+<section id="handoff" role="dialog" aria-labelledby="mailTitle" aria-modal="true" hidden>
+  <div class="envelope">
+    <h2 id="mailTitle">贺卡已经写好</h2>
+    <div class="rule" aria-hidden="true">✦</div>
+    <p id="shareStep">点微信右上角的「···」，选择「发送给朋友」。</p>
+    <p class="quiet">对方会从封面开始拆信，只能看到贺卡。</p>
+    <div class="mailActions"><button type="button" id="closeHandoff">看贺卡</button><button type="button" id="copyCard" class="ribbon">复制贺卡链接</button></div>
+    <p id="copyMsg" class="quiet" role="status">想再改几个字，点左上角返回即可。</p>
+    <div id="address" hidden tabindex="0" aria-label="完整贺卡链接"></div>
+  </div>
+</section>
+  <script>const byId = id => document.getElementById(id);
+function packBytes(bytes){return btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function unpackBytes(raw){return Uint8Array.from(atob(raw.replace(/-/g,'+').replace(/_/g,'/')),s=>s.charCodeAt(0));}
+function listenMedia(query,fn){if(query.addEventListener)query.addEventListener('change',fn);else query.addListener(fn);}
+function equipDialogs() {
+  document.querySelectorAll('dialog').forEach(el=>{
+    if(typeof el.showModal==='function')return;
+    if(!('open' in el))Object.defineProperty(el,'open',{get:()=>el.hasAttribute('open')});
+    el.showModal=function(){el.setAttribute('open',''); el.classList.add('legacy');document.documentElement.classList.add('lightbox');};
+    el.close=function(){el.removeAttribute('open');el.classList.remove('legacy');if(!document.querySelector('dialog[open]'))document.documentElement.classList.remove('lightbox');el.dispatchEvent(new Event('close'));};
+  });
+}
+equipDialogs();
+</script>
+  <script>// 整幅插画用 600 × 800 的坐标。用固定种子布置松枝，重播时每一粒星光都回到原处。
+function createWinterTree(canvas) {
+  'use strict';
+  const W = 600, H = 800, X = 178, foot = 560, tip = 132, crown = 109;
+  const tau = Math.PI * 2, { sin, cos, sqrt, pow } = Math;
+  const unit = n => Math.min(1, Math.max(0, n));
+  const ease = n => (n = unit(n), n * n * (3 - 2 * n));
+  let seed = 122524;
+  const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const jitter = () => random() + random() - 1;
+  const density = Math.max(1, Math.min(2, (canvas.clientWidth * (window.devicePixelRatio || 1) / W) || 1.5));
+  // 主画面与松枝同分辨率。只在初始化时绘制数万颗较暗的粒子。
+  function surface(el = document.createElement('canvas')) {
+    el.width = Math.round(W * density);
+    el.height = Math.round(H * density);
+    const c = el.getContext('2d');
+    c.scale(el.width / W, el.height / H);
+    return c;
+  }
+  const c = surface(canvas), pine = surface();
+  function light(color) {
+    const el = document.createElement('canvas');
+    el.width = el.height = 96;
+    const g = el.getContext('2d'), grad = g.createRadialGradient(48,48,0,48,48,48);
+    for (const [p, a] of [[0,1],[.09,.87],[.2,.51],[.42,.19],[.69,.056],[1,0]]) {
+      grad.addColorStop(p, `rgba(${color},${a})`);
+    }
+    g.fillStyle = grad;
+    g.fillRect(0,0,96,96);
+    return el;
+  }
+  const amber = light('255,146,27'), gold = light('255,208,77');
+  const white = light('255,251,211'), green = light('1,36,31');
+  function haze(ctx, blob, x, y, width, opacity, height = width) {
+    if (opacity <= 0) return;
+    ctx.globalAlpha = unit(opacity);
+    ctx.drawImage(blob, x - width, y - height, width * 2, height * 2);
+  }
+  function point(ctx, x, y, r, color, a = 1) {
+    if (a <= 0 || r <= 0) return;
+    ctx.globalAlpha = unit(a);
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, tau); ctx.fill();
+  }
+  function glint(ctx, x, y, r, a, rotation = 0) {
+    if (a <= .01) return;
+    haze(ctx, gold, x, y, r * 1.42, a * .58);
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(rotation);
+    ctx.globalAlpha = unit(a); ctx.fillStyle = '#fffbd4';
+    ctx.beginPath(); ctx.moveTo(0, -r);
+    ctx.quadraticCurveTo(r * .067, 0, r * .83, 0);
+    ctx.quadraticCurveTo(r * .067, 0, 0, r);
+    ctx.quadraticCurveTo(-r * .067, 0, -r * .83, 0);
+    ctx.quadraticCurveTo(-r * .067, 0, 0, -r);
+    ctx.fill(); ctx.restore();
+  }
+  const lights = [], jewels = [];
+  const shades = ['#00382d','#064636','#08634a','#408665','#a0c695','#f5e5ac','#ffe982'];
+  // 在圆锥表面分层排布弧形松枝。近处枝梢投影稍低，远处的颜色更冷。
+  function branch(base, radius, length, angle) {
+    const z = cos(angle), side = sin(angle), near = .5 + .5 * z;
+    const brightness = random() * .17 + near * .21;
+    const arch = .24 + random() * .23;
+    const count = Math.round(radius * 2.15 + 46);
+    const scale = .42 + .58 * radius / 150;
+    const bend = jitter() * 12;
+    for (let i = 0; i < count; ++i) {
+      const p = pow(random(), .78), spread = (1.2 - p) * 24 * scale;
+      const f = jitter(), h = jitter();
+      const x = X + p * radius * side + bend * sin(p * Math.PI) + f * spread * 1.55;
+      const y = base - length * (1 - p - arch * sin(Math.PI * p)) + z * p * radius * .163
+        + h * (spread + 5) - Math.abs(f) * 10 * scale;
+      const s = .58 + random() * 1.5 * scale;
+      const frost = unit(brightness + random() * .43 - .36 * h + .11 * p - .12);
+      const k = Math.floor(frost * 5.99);
+      const spark = random() < .032 + .095 * p;
+      if (i % 5 === 1) haze(pine, green, x, y, 18 * scale, .64, 13 * scale);
+      point(pine, x, y, spark ? s * .66 : s, spark ? shades[6] : shades[k], .5 + random() * .5);
+      if (spark && random() < .047 && z > -.14) lights.push([x, y, .7 + random() * 1.2, random() * tau, random()]);
+    }
+    for (let i = 0; i < radius * .33; i++) {
+      const p = .47 + random() * .56;
+      const x = X + p * radius * side + bend * sin(p * Math.PI) + jitter() * 9;
+      const y = base - length * (1 - p - arch * sin(Math.PI * p)) + z * radius * p * .16 - (1-p)*15 + jitter() * 7;
+      const a = .24 + random() * .7;
+      point(pine,x,y,(.45 + random() * 1.14) * (.73 + scale * .4), random() < .24 ? '#fffce4' : '#ffd680',a);
+    }
+  }
+  // 一颗颗微小的玻璃球，反射雪与灯的颜色。
+  function bauble(x,y,r,red) {
+    const g = pine.createRadialGradient(x - r*.38, y - r*.48, 0, x, y, r);
+    const colors = red ? ['#fff7ca','#ff8962','#d72d17','#8f080a','#460905','#ffc36d']
+                       : ['#fffdea','#fff8b3','#f7b942','#c4780e','#783d0c','#ffe787'];
+    [0,.13,.38,.67,.91,1].forEach((p,i) => g.addColorStop(p,colors[i]));
+    point(pine,x+.9,y+2,r*1.05,'#0b2417',.85);
+    point(pine,x,y-r*.96,r*.22,'#f6c65f');
+    point(pine,x,y,r,g);
+    point(pine,x-r*.37,y-r*.48,r*.156,'#ffffe8',.96);
+    point(pine,x+r*.49,y+r*.46,r*.11,'#ffa84d',.82);
+    if (!red) jewels.push([x-r*.37,y-r*.48,r,random()*tau]);
+  }
+  function paintFir() {
+    const tiers = [553,499,445,396,350,306,267,231,197,166,147];
+    for (const base of tiers) {
+      const q = (base - tip) / (foot - tip);
+      const radius = 144 * pow(q,.92) + 1;
+      const count = Math.round(12 + 16 * q);
+      const angles = Array.from({length:count}, (_,i) => tau * (i + jitter()*.38) / count).sort((a,b)=>cos(a)-cos(b));
+      const length = Math.min(base - tip + 6, 44 + 58 * q);
+      haze(pine,green,X,base-length*.26,radius*1.24,.93, length*.94);
+      for (const angle of angles) {
+        branch(base + jitter() * (3 + 9*q), radius * (.84 + random() * .21), length * (.86 + .21*random()), angle);
+      }
+    }
+    // 松枝中的额外金色细尘和外缘的游离光粒。
+    for (let i=0; i<2400; i++) {
+      const p = pow(random(),.72), a = random() * tau;
+      const r = (10 + 139 * p) * (.23 + random() * .84);
+      const x = X + r*sin(a), y = tip + (foot-tip) * p + .17 * r*cos(a) + jitter()*9;
+      point(pine,x,y,.45 + random() * 1.02,random()<.33?'#ffffdc':'#ffc54a',.3 + random()*.68);
+    }
+    const decor = [
+      [173,177,4],[158,215,6],[196,236,5],[177,258,7],[143,275,5],
+      [218,290,7],[166,315,6],[123,335,8],[205,349,8],[236,363,6],
+      [149,378,8],[185,396,6],[96,395,9],[254,411,9],[218,433,7],
+      [122,444,8],[167,461,9],[79,470,7],[267,470,10],[232,493,8],
+      [191,510,7],[66,529,9],[139,526,10],[284,535,8],[209,554,9],[103,554,6]
+    ];
+    decor.forEach(([x,y,r],i) => bauble(x,y,r,i%3 !== 0));
+    pine.globalCompositeOperation = 'lighter';
+    for (let i=0; i<100; i++) {
+      const p = sqrt(random()), z = random() * tau, r = (139 * p + 5) * (.72 + .28 * random());
+      const x = X + sin(z) * r, y = tip + 425 * p + cos(z) * r * .119, s = random();
+      haze(pine,amber,x,y,8+s*15,.45+s*.35);
+      point(pine,x,y,1+s*1.74,'#ffe27e');
+      lights.push([x,y,1.1+2.2*s,random()*tau,random()]);
+    }
+  }
+  paintFir();
+  // 同一条三维螺线控制移动的光头和它留下的灯链，背面从枝叶后穿过。
+  function coil(p) {
+    const a = p * tau * 4.32 - .67, r = (153 * pow(1 - p, .91) + 3);
+    return [X + sin(a)*r, foot - (foot - tip) * p + cos(a)*r*.173, cos(a)];
+  }
+  const coilDust = Array.from({length: 1700}, (_,i) => {
+    const p = i / 1700, [x,y,z] = coil(p), w = (i % 4 === 0 ? 12 : 4) * (.6+.4*(1-p));
+    return [p,x + w*jitter(),y + w*jitter(),z,random(),random()*tau];
+  });
+  function ribbon(p, time) {
+    c.globalCompositeOperation = 'lighter';
+    for (const [u,x,y,z,s,phase] of coilDust) {
+      if (u > p) break;
+      if (z < -.15) continue;
+      const hot = unit(1-(p-u)*12) * (1 - ease((p-.92)/.08));
+      const a = ease((z + .15) * 1.76) * (.51 + .31*sin(phase + 2*time) + hot * .33) * (1 - .6*ease((u-.7)/.3));
+      if (s > .87) haze(c,amber,x,y,9 + 8*hot, a*.78);
+      point(c,x,y,.46 + s*1.33 + .5*hot, s < .52 ? '#ffc75f' : '#fff3ae',a);
+      if (s > .984) glint(c,x,y,6 + s*3,a, .12);
+    }
+  }
+  const wander = Array.from({length: 362}, () => [random(),random()*tau,.5+random()*1.6,random(),random()]);
+  function ignite(time, p, a) {
+    const radius = 158*pow(1-p,.88) + 5 + 8*sin(p*Math.PI), y = foot - p * (foot-tip);
+    const [x0,y0] = coil(p);
+    c.globalCompositeOperation = 'lighter';
+    // 光环由几道不完全重合的金丝和一圈散开的光点组成。
+    for(let k=0;k<3;k++) {
+      c.save(); c.translate(X,y); c.rotate(.06*sin(time*3.7+k*.5));
+      for (let n=0; n<2; n++) {
+        c.globalAlpha = a * (k===0? .93:.42) * (n ? .96 : .39);
+        const rad = radius*(1+.022*k) + k;
+        c.beginPath(); c.ellipse(0,0,rad,rad*(.161+.018*k),0,n ? .025 : Math.PI, n? Math.PI : tau);
+        c.strokeStyle = k===0 ? '#fff8b3' : '#ffbc38'; c.lineWidth = k===0 ? 2.4:1.05; c.stroke();
+      }
+      c.restore();
+    }
+    haze(c,amber,X,y,radius*1.53,a*.44,35);
+    for (const [q,z,r,b,d] of wander) {
+      const t = (time * (.42 + d*.36) + q) % 1;
+      const angle = z + time * 2.9 + t * 2.3;
+      const back = .55 + .45 * cos(angle);
+      const orbit = radius + pow(1 - t,3) * (18 + b * 83);
+      const x = X + orbit*sin(angle), sy = y + cos(angle)*orbit*.19 + (1-t)**2*(18 + d*110) - (b-.5)*11;
+      const intensity = a * (1 - .59*p) * (.23 + back*.77) * (.25 + .75 * ease(t * 3.8));
+      if (x<16 || sy>643 || x>354) continue;
+      if (b > .6) haze(c,amber,x,sy,10*r,intensity*.55);
+      point(c,x,sy,r, d > .5?'#ffd34c':'#fffce4',intensity);
+      if (d>.926) glint(c,x,sy,4.6*r,intensity,.18);
+    }
+    // 星屑从礼物旁和积雪上飞起，绕过树身，在上升的光环前沿汇合。
+    for (let i=0; i<108; i++) {
+      const [q,z,r,b,d] = wander[i];
+      const t=(q+time*(.56+d*.34))%1, u=1-(1-t)**1.68;
+      const h=y*u + (589+28*b)*(1-u);
+      const orbitRadius=(162-146*u*p) * (.92+.16*b);
+      const angle=z + t*3.83;
+      const x=X+sin(angle)*orbitRadius;
+      const opacity = a*ease(p/.18)*sin(t*Math.PI)*(.46+.54*cos(angle)**2);
+      if (cos(angle)<0 && Math.abs(x-X)<orbitRadius*.83) continue;
+      haze(c,gold,x,h,7*r,opacity*.46);
+      point(c,x,h,r,'#ffedaa',opacity);
+      if (b>.85) glint(c,x,h,r*5,opacity,.11);
+    }
+    // 亮点沿螺线运动，拖尾追随实际弧线。
+    for (let i=0;i<50;i++) {
+      const u = p - i * .00079;
+      if (u<0) break;
+      const [x,y] = coil(u);
+      haze(c,amber,x,y,(29-i*.36)*(1-.52*p),.18*a*(1-i/50)*(1-.67*p));
+    }
+    haze(c,gold,x0,y0,57*(1-.44*p),a*.81);
+    haze(c,white,x0,y0,19*(1-.5*p),a);
+    glint(c,x0,y0,26-12*p,a,.24*sin(time*3));
+  }
+  const nightStars = [[61,107],[293,78],[351,170],[84,239],[386,45],[504,227],[426,256],[456,353],[305,219],[46,363],[550,166],[119,184],[367,93],[98,62],[222,297],[108,338],[244,405],[80,501],[199,493],[164,537],[77,436]];
+  function twinkle(time, p) {
+    c.globalCompositeOperation = 'lighter';
+    for (const [x,y,r,f,b] of lights) {
+      const fade = ease((y - (foot - 428*p) + 20) / 44);
+      const pulse = (.5 + .5 * sin(f + time * (1.5 + 2.2*b)))**3;
+      const a = (.22 + pulse * .76) * fade;
+      if(a < .03) continue;
+      haze(c,amber,x,y,7.5*r,a*.87);
+      point(c,x,y,r*(.74 + pulse*.53),'#ffeda8',a);
+      if (r>1.7 && pulse>.28) glint(c,x,y,r*(2.3 + 2*pulse),a,f*.056);
+    }
+    for (const [x,y,r,f] of jewels) glint(c,x,y,r*.78,ease((y-foot+428*p)/32)*(.5+.5*sin(f+time*2.8))**4);
+    nightStars.forEach(([x,y],i) => {
+      const v = .5+.5*sin(1.86 * time + i*3.76);
+      if (i > 13 && y < foot - 428*p) return;
+      const s = i%3===0? 1:.62;
+      glint(c,x,y,s*(6+12*v),.18+.73*v**3,.07*sin(i));
+    });
+  }
+  function topper(t, extra) {
+    if (t <= 0) return;
+    const a = ease(t/.38), flash = Math.exp(-((t-.39)**2)*7) + extra;
+    const size = a * (1 + .19*flash + .028*sin(t*2.55));
+    c.save(); c.translate(X, crown); c.scale(size,size);
+    c.globalCompositeOperation = 'lighter';
+    haze(c,amber,0,0,131,.79 + flash*.21);
+    haze(c,gold,0,0,68,.95);
+    if (flash>.01 && t<1.75) {
+      c.globalAlpha=unit(.43*flash); c.lineWidth=1.2; c.strokeStyle='#ffe69d';
+      c.beginPath(); c.arc(0,0,34+t*46,0,tau); c.stroke();
+      haze(c,white,0,0,138,flash*.8,6);
+      haze(c,white,0,0,6,flash*.68,108);
+    }
+    // 分面八角星，短对角和长竖尖呼应纸面烫金星芒。
+    c.globalCompositeOperation = 'source-over';
+    for(let i=0;i<8;i++) {
+      const h = i%2 ? 19 : (i%4===0 ? 40 : 31);
+      c.save(); c.rotate(i * tau/8);
+      for (const dir of [-1,1]) {
+        const g = c.createLinearGradient(0,-h,0,0);
+        g.addColorStop(0,'#fffbd4'); g.addColorStop(.62,dir>0 ? '#ffbc39' : '#fff5a7');
+        g.addColorStop(1,dir>0?'#fff3ac':'#ffffff');
+        c.globalAlpha = a; c.fillStyle = g;
+        c.beginPath(); c.moveTo(0,0); c.lineTo(0,-h); c.lineTo(dir*3.92,-9.48); c.closePath(); c.fill();
+      }
+      c.restore();
+    }
+    c.globalCompositeOperation='lighter';
+    haze(c,white,0,0,20,.93); glint(c,0,0,45,.28+.17*sin(t*2.55));
+    c.restore();
+    if (t < 1.63) {
+      for(const [q,z,r,b] of wander.slice(0,80)) {
+        const u = unit((t - b*.19)/1.41), d = 18 + (1-(1-u)**3) * (q*94+20);
+        const x=X+sin(z)*d, y=crown+cos(z)*d*.75+39*u*u;
+        if (y<17) continue;
+        point(c,x,y,r,'#fff2af',sin(u*Math.PI));
+        if (b<.28) glint(c,x,y,6*r,sin(u*Math.PI),z);
+      }
+    }
+  }
+  const start = .54, climb = 4.12, starAt = start + climb + .21;
+  function draw(time, extra = 0) {
+    const n = unit((time-start)/climb), p = .63*n + .37*ease(n);
+    const intro = ease(time/.64), glow = intro * (1-ease((time-start-climb+.06)/.23));
+    c.clearRect(0,0,W,H);
+    c.globalCompositeOperation = 'source-over';
+    haze(c,green,X,581,181,intro*.76,39);
+    c.globalCompositeOperation = 'lighter';
+    haze(c,amber,X,582,188,intro*(.45+glow*.35),43);
+    haze(c,gold,X,583,139,intro*.6,19);
+    if (p>0) {
+      c.globalCompositeOperation='source-over'; c.globalAlpha=ease(p/.064);
+      c.drawImage(pine.canvas,0,0,W,H);
+      if (p<1) {
+        const y = foot - (foot-tip)*p, pad = 38 + 18*(1-p);
+        const curtain = c.createLinearGradient(0,y-pad,0,y+pad*.48);
+        curtain.addColorStop(0,'rgba(0,0,0,0)'); curtain.addColorStop(1,'#000');
+        c.globalAlpha=1; c.globalCompositeOperation='destination-in';
+        c.fillStyle=curtain; c.fillRect(0,0,W,H);
+      }
+      ribbon(p,time);
+    }
+    twinkle(time,p);
+    if (glow>.001) ignite(time,p,glow);
+    topper(time-starAt,extra);
+    c.globalAlpha=1; c.globalCompositeOperation='source-over';
+  }
+  return { draw, starAt, finished: starAt+1.69 };
+}
+</script>
+  <script>// 远景飘雪、镜头前的虚焦雪点和收下祝福时的金色星屑分层绘制。
+function createWinterSky(card) {
+  'use strict';
+  const [far, near, dust] = ['snow','flurry','stardust'].map(id => document.getElementById(id).getContext('2d'));
+  const {sin, cos, PI, random} = Math, tau = PI * 2;
+  let width, height, flakes, stars = [], age = 0, source, seal, peak;
+  const clip = x => Math.min(1, Math.max(0,x));
+  function clear() {
+    for (const g of [far,near,dust]) g.clearRect(0,0,width,height);
+    stars = [];
+  }
+  function resize() {
+    width=card.clientWidth; height=card.clientHeight;
+    const ratio = Math.min(2, devicePixelRatio || 1, Math.sqrt(3300000/(width*height)));
+    for (const g of [far,near,dust]) {
+      g.canvas.width = Math.round(width * ratio); g.canvas.height = Math.round(height * ratio);
+      g.scale(ratio,ratio); g.fillStyle = '#fff8e8';
+    }
+    const count = Math.round(Math.min(410, Math.max(122,width*height/3300)));
+    flakes = Array.from({length:count}, (_,i) => {
+      const fore = i%8===0, size = random()**2, close=fore && i%3===0;
+      return {
+        g: fore ? near : far, x:random()*width, y:random()*height,
+        r:fore ? 1.04+size*(close ? 4.1:2.8) : .62+size*1.86,
+        speed:(fore ? 27:13) + 25*size, phase:random()*tau,
+        a:fore ? .18+random()*.46 : .36+random()*.6
+      };
+    });
+  }
+  function snow(t,dt) {
+    far.clearRect(0,0,width,height); near.clearRect(0,0,width,height);
+    for (const f of flakes) {
+      f.y += f.speed*dt; f.x += (5 + 11*sin(t*.67+f.phase))*dt;
+      if (f.y > height+6) {f.y=-6; f.x=random()*width;}
+      if (f.x > width+6) f.x=-6;
+      if (f.x < -6) f.x=width+6;
+      f.g.globalAlpha=f.a*(.8+.2*sin(1.35*t+f.phase));
+      f.g.beginPath(); f.g.arc(f.x,f.y,f.r,0,tau); f.g.fill();
+    }
+  }
+  // 缓存暖色光斑，避免每一帧重新创建渐变和阴影。
+  function sprite(kind) {
+    const img=document.createElement('canvas'); img.width=img.height=80;
+    const g=img.getContext('2d'); g.translate(40,40);
+    const glow=g.createRadialGradient(0,0,0,0,0,40);
+    for(const [p,c] of [[0,'#fffdd0'],[.09,'#fff8a9'],[.21,'#ffc43ae6'],[.42,'#ff94055c'],[1,'#ff9b0000']]) glow.addColorStop(p,c);
+    g.fillStyle=glow;g.fillRect(-40,-40,80,80);
+    if (kind) {
+      g.fillStyle='#fff2ac'; g.strokeStyle='#c17a12ba';g.lineWidth=.8;
+      g.beginPath(); g.moveTo(0,-35);
+      for (let i=0;i<4;i++) { g.quadraticCurveTo(2,-2,35,0); g.rotate(PI*.5); }
+      g.closePath(); g.stroke(); g.fill();
+    }
+    return img;
+  }
+  const sparks=[sprite(false),sprite(true)];
+  function scatter(x,y,r,alpha,angle,kind) {
+    if (alpha<=0 || x < -r || x>width+r || y < -r || y>height+r) return;
+    dust.globalAlpha=clip(alpha);
+    if (kind) {
+      dust.save(); dust.translate(x,y); dust.rotate(angle);
+      dust.drawImage(sparks[1],-r,-r,r*2,r*2); dust.restore();
+    } else dust.drawImage(sparks[0],x-r,y-r,2*r,2*r);
+  }
+  function anchor(id,rx=.5,ry=.5) {
+    const r=document.querySelector(id).getBoundingClientRect();
+    return {x:r.x + r.width*rx, y:r.y + r.height*ry};
+  }
+  function receive(moving) {
+    source = anchor('#accept'); seal=anchor('.seal-light'); peak=anchor('#tree',.297,.136);
+    age=0;
+    const size=Math.min(width*.92,height*.91), n=width<620 ? 216:338;
+    stars=Array.from({length:n},(_,i)=>{
+      const fromSeal=i%4===0, a=fromSeal ? random()*tau : (random()-.5)*2.72;
+      const v=(.25+random()**.75*.98)*size;
+      return {
+        o:fromSeal?seal:source, delay:random()*.32+(fromSeal ? .22 : 0), life:1.35+random()*1.62,
+        dx:sin(a)*v*(width>height ? 1.2:.87), dy:-cos(a)*v*(fromSeal ? .67 : 1.42),
+        size:3+random()**2*10, kind:i%5===0, freq:random()*7+3, phase:random()*tau
+      };
+    });
+    if (!moving) {
+      stars.length=0; dust.clearRect(0,0,width,height);
+      for(let i=0;i<36;i++) {
+        const a=i*tau/36, r=(.18+random()*.15)*size;
+        scatter(seal.x+cos(a)*r,seal.y+sin(a)*r*.46,4+random()*9,.96,a,i%2===0);
+      }
+    }
+  }
+  function burst(dt) {
+    if (!stars.length) return 0;
+    age+=dt; dust.clearRect(0,0,width,height);
+    // 从按钮飞向火漆印，随后分成两股金尘，沿弧线掠过两页。
+    for(let i=0;i<110;i++) {
+      const u=(age-i*.0037)/1.32;
+      if (u<0 || u>1) continue;
+      const a=sin(PI*u), v=1-u;
+      for(const side of [-1,1]) {
+        const dest = side<0 && peak.x>0 ? peak.x : width*(side===1 ? .91 : .09);
+        const destY = side<0 && peak.x>0 ? peak.y:height*.23;
+        const x=source.x*v + dest*u + side*a*width*.122 + sin(i*18)*i*.115;
+        const y=source.y*v + destY*u - a*height*.22 + cos(i*4)*i*.13;
+        scatter(x,y, i===0?18: 2+(1-i/110)*7, (1-i/110)*clip(v*9), u*tau, i%12===0);
+      }
+    }
+    for (const star of stars) {
+      const t=(age-star.delay)/star.life;
+      if (t<=0 || t>=1) continue;
+      const dist=1-(1-t)**3.4;
+      const x=star.o.x+star.dx*dist+sin(t*6+star.phase)*t*28;
+      const y=star.o.y+star.dy*dist+height*.86*t*t;
+      const shimmer=.68+.32*sin(star.phase+age*star.freq);
+      const alpha=clip(t*15)*clip((1-t)*2.8)*shimmer;
+      scatter(x,y,star.size*(.74+.4*shimmer),alpha,star.phase+t*3,star.kind);
+    }
+    if (age>3.6) {stars=[]; dust.clearRect(0,0,width,height);}
+    return Math.exp(-(((age-1.32)*4)**2));
+  }
+  resize();
+  return {snow, burst, receive, clear, resize};
+}
+</script>
+  <script>(() => {
+  'use strict';
+  const button = document.getElementById('music');
+  if (!button) return;
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  let ctx, volume, sounds, sleepTimer, playing = false;
+  const accents = new Map();
+
+  // D 大调，6/8 拍。每小节先列伴奏三音，再列钟琴旋律，0 留白。
+  function compose() {
+    const rate = 22050, step = 0.4;
+    const bars = [
+      [50, 57, 66,   69, 74, 76, 74], [49, 57, 64,   73,  0, 69,  0],
+      [47, 54, 62,   71, 74, 78, 76], [45, 52, 61,   73,  0, 69,  0],
+      [43, 50, 59,   71,  0, 74, 78], [42, 50, 57,   76, 74, 69, 66],
+      [40, 47, 55,   67, 71, 76, 74], [45, 52, 61,   71,  0, 69,  0],
+      [50, 57, 66,   69, 74, 78, 81], [49, 57, 64,   76,  0, 73, 69],
+      [47, 54, 62,   71, 74, 78,  0], [45, 52, 61,   76, 73, 69,  0],
+      [43, 50, 59,   74, 71, 69, 67], [45, 52, 61,   64, 69, 73, 76],
+      [50, 57, 66,   74,  0, 69, 66], [50, 57, 64,   62,  0,  0,  0]
+    ];
+
+    // 用二阶递推叠加独立衰减的泛音，同一音色和音高只计算一次。
+    function ring(wave, hz, level, decay, offset = 0) {
+      const w = 2 * Math.PI * hz / rate, d = Math.exp(-decay / rate);
+      const a = 2 * d * Math.cos(w), b = d * d;
+      let prev = 0, sample = level * Math.sin(w);
+      for (let i = Math.round(offset * rate); i < wave.length; i++) {
+        wave[i] += sample;
+        const next = a * sample - b * prev;
+        prev = sample;
+        sample = next;
+      }
+    }
+
+    const cache = new Map();
+    function tone(note, soft) {
+      const key = soft ? -note : note;
+      if (cache.has(key)) return cache.get(key);
+      const hz = 440 * 2 ** ((note - 69) / 12);
+      const wave = new Float32Array(rate * (soft ? 3 : 2));
+      ring(wave, hz, 1, soft ? 1.75 : 2.35);
+      ring(wave, hz * 2.002, soft ? 0.25 : 0.19, soft ? 3.1 : 5.2);
+      if (soft) {
+        ring(wave, hz * 3, 0.08, 4.6);
+      } else {
+        ring(wave, hz * 1.0025, 0.18, 2.9);
+        ring(wave, hz * 4.17, 0.075, 10);
+      }
+      const attack = rate * (soft ? 0.045 : 0.009);
+      for (let i = 0; i < wave.length; i++) {
+        wave[i] *= Math.min(1, i / attack, (wave.length - 1 - i) / (rate * 0.12));
+      }
+      cache.set(key, wave);
+      return wave;
+    }
+
+    // 两次轻晃的雪橇铃，只在乐句转折处出现。
+    const sleigh = new Float32Array(rate / 2);
+    [1397, 1772, 2115, 2719, 3356].forEach((hz, i) => {
+      ring(sleigh, hz, 0.45 - i * 0.065, 17 + i, i * 0.007);
+      ring(sleigh, hz * 1.013, 0.27 - i * 0.035, 21 + i, 0.113 - i * 0.005);
+    });
+
+    function render(seconds, score) {
+      const buf = ctx.createBuffer(2, Math.round(seconds * rate), rate);
+      const left = buf.getChannelData(0), right = buf.getChannelData(1);
+      function strike(time, wave, level, pan) {
+        const l = level * (1 - pan), r = level * (1 + pan);
+        let j = Math.round(time * rate);
+        // 跨过末小节的余音叠回开头，循环时保留完整衰减。
+        for (let i = 0; i < wave.length; i++) {
+          if (j === left.length) j = 0;
+          left[j] += wave[i] * l;
+          right[j++] += wave[i] * r;
+        }
+      }
+      score(strike);
+      return buf;
+    }
+
+    const loop = render(bars.length * 6 * step, strike => {
+      bars.forEach(([a, b, c, ...melody], bar) => {
+        const t = bar * 6 * step;
+        const dynamics = [1, 0.88, 0.97, 0.82][bar % 4] * (bar >= 8 && bar < 12 ? 1.08 : 1);
+        strike(t, tone(a, true), 0.066 * dynamics, -0.09);
+        strike(t + step + 0.014, tone(b, true), 0.034 * dynamics, 0.12);
+        strike(t + 2 * step, tone(c, true), 0.029 * dynamics, -0.16);
+        if (bar % 4 !== 3) strike(t + 4 * step + 0.018, tone(b, true), 0.022, 0.1);
+        melody.forEach((note, i) => {
+          if (!note) return;
+          const when = t + [0.018, 2 * step, 3 * step + 0.012, 5 * step][i];
+          const level = [0.089, 0.058, 0.076, 0.05][i] * dynamics;
+          strike(when, tone(note, false), level, (note - 72) * 0.016);
+          strike(when + 0.163, tone(note, false), level * 0.09, -0.38);
+        });
+        if (bar % 4 === 3) strike(t + 4.5 * step, sleigh, 0.014, bar % 8 === 3 ? 0.3 : -0.3);
+      });
+    });
+    const star = render(2.5, strike => {
+      strike(0, tone(69, false), 0.045, -0.18);
+      strike(0.16, tone(76, false), 0.041, 0.17);
+      strike(0.38, tone(81, false), 0.031, 0);
+    });
+    const accept = render(3.25, strike => {
+      strike(0, tone(57, true), 0.047, 0);
+      strike(0.09, sleigh, 0.018, -0.15);
+      [62, 69, 74, 76, 78, 81, 76].forEach((note, i) => {
+        strike([0, 0.09, 0.2, 0.34, 0.49, 0.69, 1.02][i], tone(note, false),
+          0.047 - i * 0.004, [0, -0.32, 0.18, -0.17, 0.34, -0.1, 0][i]);
+      });
+    });
+    const unseal = render(2.25, strike => {
+      // 拆印时轻擦纸面，短笺浮起时由 A5 落到 D 大调的双音。
+      const paper = new Float32Array(Math.round(rate * 0.26));
+      let fast = 0, slow = 0;
+      for (let i = 0; i < paper.length; i++) {
+        const noise = Math.random() * 2 - 1, t = i / rate;
+        fast += 0.62 * (noise - fast);
+        slow += 0.18 * (noise - slow);
+        const rustle = Math.exp(-26 * t) + 0.42 * Math.exp(-(((t - 0.115) / 0.043) ** 2));
+        paper[i] = (fast - slow) * rustle * Math.min(1, t / 0.006, (paper.length - 1 - i) / (rate * 0.02));
+      }
+      strike(0, paper, 0.044, 0.12);
+      strike(0, tone(81, false), 0.028, 0.15);
+      // 复制并淡出尾音，避免循环混音把末尾叠回开头或改动原曲的缓存。
+      for (const [note, level, pan] of [[86, 0.033, -0.1], [78, 0.019, 0.12]]) {
+        const bell = tone(note, false).slice(0, Math.round(rate * 1.6));
+        for (let i = 0; i < bell.length; i++) {
+          bell[i] *= Math.min(1, (bell.length - 1 - i) / (rate * 0.26));
+        }
+        strike(0.65, bell, level, pan);
+      }
+    });
+    return { loop, star, accept, unseal };
+  }
+
+  function display(on) {
+    playing = on;
+    button.setAttribute('aria-pressed', String(on));
+    button.title = button.disabled ? '当前浏览器无法播放冬日铃音' : on ? '暂停冬日铃音' : '播放冬日铃音';
+    button.setAttribute('aria-label', button.title);
+  }
+
+  function unavailable() {
+    clearTimeout(sleepTimer);
+    button.disabled = true;
+    display(false);
+    if (ctx) ctx.close().catch(() => {});
+    accents.clear();
+    ctx = volume = sounds = null;
+  }
+
+  function start(key) {
+    const source = ctx.createBufferSource();
+    source.buffer = sounds[key];
+    source.loop = key === 'loop';
+    source.connect(volume);
+    if (!source.loop) {
+      accents.set(key, source);
+      source.onended = () => { if (accents.get(key) === source) accents.delete(key); };
+    }
+    source.start();
+  }
+
+  function play() {
+    if (document.hidden || button.disabled) return;
+    clearTimeout(sleepTimer);
+    try {
+      if (!ctx) {
+        ctx = new Audio();
+        volume = ctx.createGain();
+        volume.gain.value = 0;
+        volume.connect(ctx.destination);
+      }
+      ctx.resume().catch(() => { if (playing) unavailable(); });
+      if (!sounds) {
+        sounds = compose();
+        start('loop');
+      }
+      volume.gain.setTargetAtTime(1, ctx.currentTime, 0.026);
+      display(true);
+    } catch { unavailable(); }
+  }
+
+  function sleep() {
+    for (const source of accents.values()) source.stop();
+    accents.clear();
+    ctx.suspend().catch(() => { if (!playing) unavailable(); });
+  }
+
+  function pause(immediate) {
+    if (!ctx) return;
+    clearTimeout(sleepTimer);
+    display(false);
+    if (immediate) {
+      volume.gain.setValueAtTime(0, ctx.currentTime);
+      sleep();
+    } else {
+      volume.gain.setTargetAtTime(0, ctx.currentTime, 0.012);
+      sleepTimer = setTimeout(sleep, 90);
+    }
+  }
+
+  if (!Audio) return unavailable();
+  display(false);
+  button.addEventListener('click', () => playing ? pause(false) : play());
+  for (const key of ['star', 'accept', 'unseal']) {
+    document.addEventListener('winter:' + key, () => {
+      if (playing && !document.hidden && !accents.has(key)) start(key);
+    });
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
+  window.addEventListener('pagehide', () => pause(true));
+})();
+</script>
+  <script>function bindReading() {
+  'use strict';
+  const get = id => document.getElementById(id), ink = get('ink');
+  function checkReadingSize() {
+    get('card').classList.toggle('compact-letter', parseFloat(getComputedStyle(ink).fontSize) < 14.5);
+  }
+  function fit() {
+    const box = ink.parentElement, width = box.clientWidth, height = box.clientHeight;
+    if (!height || !width) return;
+    ink.classList.remove('long'); ink.style.fontSize = '';
+    if (ink.offsetHeight <= height && ink.scrollWidth <= width+1) return checkReadingSize();
+    ink.classList.add('long');
+    // 只在文案、字体或纸页大小变化后测量。优先缩小行距，再按可用高度选字号。
+    let lo = 4, hi = parseFloat(getComputedStyle(box).fontSize);
+    for (let i=0; i<7; ++i) {
+      const size = (lo+hi)/2;
+      ink.style.fontSize = size + 'px';
+      if (ink.offsetHeight <= height && ink.scrollWidth <= width+1) lo=size;
+      else hi=size;
+    }
+    ink.style.fontSize = lo.toFixed(2) + 'px';
+    checkReadingSize();
+  }
+  function typeset() {
+    get('largeDear').textContent = get('dear').textContent;
+    get('largeFrom').textContent = get('from').textContent;
+    const message = get('largeText').textContent;
+    let lines = message.replace(/\n{3,}/g,'\n\n').split('\n');
+    if (lines.length>6) lines = [lines.join(' ')];
+    const box = get('lines'); box.replaceChildren();
+    lines.forEach((text,i) => {
+      const p = document.createElement('p');
+      p.textContent = text || '\u00a0';
+      if (lines.length<=4 && i===lines.length-1 && text.length<=14) p.className='blessing';
+      box.append(p);
+    });
+    fit();
+  }
+  const reading=get('reading');
+  get('zoom').addEventListener('click', () => {reading.showModal(); reading.scrollTop=0;});
+  get('shrink').addEventListener('click', () => reading.close());
+  reading.addEventListener('click',e=>{ if(e.target===reading) reading.close(); });
+  if ('ResizeObserver' in window) new ResizeObserver(fit).observe(ink.parentElement);
+  else window.addEventListener('resize', fit);
+  document.fonts?.ready.then(fit);
+  typeset();
+  return typeset;
+}
+</script>
+  <script>// 雪夜来信。信笺由本地插画与墨迹两层组成。下载沿用同一份排版，不取屏幕截图。
+function bindPostcard(canAnimate) {
+  'use strict';
+  const el = id => document.getElementById(id);
+  const seal = el('seal'), post = el('post'), keep = el('keep'), tuck = el('tuck');
+  const sheet = post.querySelector('.post-sheet'), flap = post.querySelector('.post-fold');
+  const actions = post.querySelector('.post-actions'), effects = post.querySelector('.unseal-fx');
+  const backWax=el('waxArt').cloneNode(false);
+  backWax.removeAttribute('id');flap.querySelector('.fold-back').append(backWax);
+  const art = el('paperArt'), ink = el('letterpress'), picture = new Image(1440,1800);
+  picture.id='keepsake';picture.alt='';picture.hidden=true;
+  const message = el('postStatus'), landscape = matchMedia('(max-height:520px) and (min-aspect-ratio:6/5)');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const {sin,cos,PI,random} = Math;
+  const ctx = ink.getContext('2d'), bottom = el('postBottom').getContext('2d');
+  const language = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('zh', {granularity:'grapheme'}) : null;
+  const chars = s => language ? Array.from(language.segment(s), x => x.segment) : Array.from(s);
+  let snapshot, url, revision=0, lastPrint='', opening=[], closing=false;
+  const family = getComputedStyle(document.body).fontFamily;
+  function pen(size) { ctx.font = `${size}px ${family}`; }
+  function measure(s) {return ctx.measureText(s).width;}
+  function centered(text, size, color, x, y, maxWidth) {
+    pen(size);
+    const extent=measure(text);
+    if (extent>maxWidth) pen(Math.floor(size*maxWidth/extent));
+    ctx.fillStyle=color;
+    ctx.fillText(text,x,y,maxWidth);
+  }
+  // 整字换行，避免把标点推到下一行或者截断 emoji。
+  function wrap(text, width) {
+    const rows=[];
+    for (let part of text.split('\n')) {
+      let line='';
+      for(const unit of chars(part.trim())) {
+        const next=line+unit;
+        if (line && measure(next)>width && !/^[。！？，；：、,.!?…”’）》」]/u.test(unit)) {
+          const lastSpace=line.lastIndexOf(' ');
+          const wordBreak=lastSpace>line.length*.6 && /[a-zA-Z]$/.test(line) && /^[a-zA-Z]/.test(unit);
+          rows.push(wordBreak?line.slice(0,lastSpace):line);
+          line=wordBreak?line.slice(lastSpace+1)+unit:unit.trimStart();
+        } else line=next;
+      }
+      if (line) rows.push(line);
+    }
+    return rows;
+  }
+  function drawWords(name,body,from) {
+    ctx.clearRect(0,0,ink.width,ink.height);
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    if(name) {
+      pen(73);
+      const greeting='致  '+name;
+      const x=Math.max(720,305+Math.min(measure(greeting),1015)/2);
+      centered(greeting,73,'#912419',x,1063,1015);
+    }
+    const upper=name?1142:1115, lower=from?1490:1568;
+    const clean=body.replace(/\r/g,'').trim().replace(/\n+/g,'\n');
+    const phrase=clean.split('\n').length>4 ? clean.replace(/\n/g,' ') : clean;
+    let size=70, rows;
+    do {
+      pen(size); rows=wrap(phrase,1128);
+      if (rows.length*size*1.32<=lower-upper && rows.every(row=>measure(row)<=1200)) break;
+      size-=2;
+    } while(size>=40);
+    const step=Math.min(size*1.56,(lower-upper)/rows.length);
+    rows.forEach((row,i)=>centered(row,size,'#4b2518',720,(upper+lower)/2+(i-(rows.length-1)/2)*step,1190));
+    if (from) {
+      const sign='—  '+from;
+      pen(58);
+      const w=Math.min(measure(sign),930);
+      centered(sign,58,'#8b291d',1165-w/2,1568,930);
+    }
+  }
+  function unavailable() {
+    keep.hidden=true;
+    message.textContent='图片未加载成功，请刷新后再试。';
+  }
+  async function preparePrint(rev) {
+    const words=['dear','postWords','from'].map(k=>el(k).textContent.trim());
+    const key=JSON.stringify(words);
+    if (key===lastPrint && url) {picture.hidden=false;keep.disabled=false;return;}
+    lastPrint='';
+    picture.hidden=true; keep.disabled=true;
+    const loaded=art.decode ? art.decode() : art.complete ? null : new Promise(done=>art.addEventListener('load',done,{once:true}));
+    await Promise.allSettled([loaded, document.fonts?.load('70px WenKai')]);
+    if(rev!==revision || !post.open) return;
+    drawWords(...words);
+    if(!art.naturalWidth) {unavailable();return;}
+    const paper=document.createElement('canvas');paper.width=ink.width;paper.height=ink.height;
+    const g=paper.getContext('2d');g.drawImage(art,0,0);g.drawImage(ink,0,0);
+    bottom.drawImage(paper,0,900,1440,900,0,0,1440,900);
+    // 仅打包的 HTML 保证本地插画与画布同源。分文件模式仍可阅读。
+    try {
+      paper.toBlob(blob=>{
+        if(rev!==revision || !post.open) return;
+        if(!blob) return unavailable();
+        if(url) URL.revokeObjectURL(url);
+        snapshot=blob;url=URL.createObjectURL(blob);lastPrint=key;
+        picture.src=url; ink.after(picture); picture.hidden=false;keep.disabled=false;keep.hidden=false;
+      },'image/jpeg',.944);
+    } catch {unavailable();}
+  }
+  keep.addEventListener('click',()=>{
+    if(!url || keep.disabled) return;
+    if(/MicroMessenger/i.test(navigator.userAgent)) {
+      message.textContent='长按小鹿明信片，选择「保存图片」。';
+      if(picture.src.indexOf('blob:')===0 && snapshot) {
+        const reader=new FileReader(); const original=url;
+        reader.onload=()=>{if(url===original) picture.src=reader.result;};
+        reader.readAsDataURL(snapshot);
+      }
+      return;
+    }
+    const link=document.createElement('a');
+    link.href=url; link.download='雪夜来信·圣诞明信片.jpg';
+    post.append(link);link.click();link.remove();
+    message.textContent='若未下载，可长按图片保存。';
+  });
+
+  // 星光与画中的信封对齐。手指或指针轻扫雪夜时，光尘沿来路缓缓落下。
+  const sky=el('snowglobe'), ctxSky=sky.getContext('2d');
+  const flakes=Array.from({length:92},()=>({x:random(),y:random(),a:random()*PI*2,r:.6+random()**2*2.7}));
+  const dust=[];
+  let frame=0,clock=0,previous=0,activeUntil=0;
+  function shine(x,y,r,alpha) {
+    if (r<=0) return;
+    const g=ctxSky;g.globalAlpha=Math.min(1,alpha);g.fillStyle='#fff7ce';
+    g.beginPath();g.moveTo(x,y-r);
+    g.quadraticCurveTo(x+.07*r,y-.08*r,x+r,y);g.quadraticCurveTo(x+.07*r,y+.08*r,x,y+r);
+    g.quadraticCurveTo(x-.07*r,y+.08*r,x-r,y);g.quadraticCurveTo(x-.07*r,y-.08*r,x,y-r);g.fill();
+  }
+  function renderSky(now) {
+    frame=0;
+    const g=ctxSky,w=sky.width,h=sky.height;
+    g.clearRect(0,0,w,h);
+    if(!post.open || !canAnimate() || document.hidden || closing) return;
+    const dt=Math.min((now-previous)/1000,.065);clock+=dt; previous=now;
+    const env=Math.min(1,clock*1.5)*Math.min(1,Math.max(0,(activeUntil-now)/680));
+    if(env<=0) {dust.length=0;return;}
+    const x=w*.4305,y=h*.523;
+    const pulse=.55+.3*sin(clock*3.4)+.55*Math.exp(-(((clock-.75)*4.25)**2));
+    g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(1,env*pulse*.72);
+    const glow=g.createRadialGradient(x,y,0,x,y,w*.104);
+    glow.addColorStop(0,'#fffce7');glow.addColorStop(.19,'#ffce5d9c');glow.addColorStop(1,'#ffa60000');
+    g.fillStyle=glow; g.fillRect(x-w*.11,y-w*.11,w*.22,w*.22);
+    shine(x,y,w*(.028+.046*pulse),env*pulse*.8);
+    for (const f of flakes) {
+      f.y=(f.y+dt*(.032+f.r*.015))%1;
+      const a=env*Math.min(1,f.y*14,(1-f.y)*12)*(.57+.35*sin(f.a+clock*1.85));
+      const xx=(f.x+.017*sin(clock*.85+f.a))*w,yy=f.y*h;
+      if (f.r>2.9) shine(xx,yy,f.r*2.2,a);
+      else {g.globalAlpha=a;g.beginPath();g.arc(xx,yy,f.r,0,2*PI);g.fill();}
+    }
+    for(let i=dust.length-1;i>=0;--i){
+      const d=dust[i]; d.t+=dt;const t=d.t/d.life;
+      if(t>=1){dust.splice(i,1);continue;}
+      shine(d.x+d.dx*t,d.y+d.dy*t+65*t*t,d.r*(1-t*t),.94*env*(1-t));
+    }
+    frame=requestAnimationFrame(renderSky);
+  }
+  function lightSky(duration) {
+    if(!canAnimate() || !post.open || document.hidden || closing)return;
+    activeUntil=Math.max(activeUntil,performance.now()+duration);
+    if(!frame){previous=performance.now();frame=requestAnimationFrame(renderSky);}
+  }
+  function trail(e) {
+    if (!canAnimate() || closing || e.buttons>1) return;
+    const b=sky.getBoundingClientRect();
+    if(e.clientY>b.bottom || !b.width || !b.height)return;
+    const count=e.type==='pointerdown'?29:3;
+    for(let i=0;i<count && dust.length<105;i++) {
+      const a=random()*2*PI,r=random()*(count===3?54:169);
+      dust.push({x:(e.clientX-b.left)*sky.width/b.width,y:(e.clientY-b.top)*sky.height/b.height,
+        t:0,dx:cos(a)*r,dy:sin(a)*r-37,life:.4+random()*.76,r:2.5+random()*9});
+    }
+    lightSky(2400);
+  }
+  sky.width=960;sky.height=600;
+  const top=post.querySelector('.post-top');
+  top.addEventListener('pointermove',trail,{passive:true});
+  top.addEventListener('pointerdown',trail,{passive:true});
+  function clearAnimation() {
+    for(const anim of opening) anim.cancel();
+    opening=[];effects.replaceChildren();post.classList.remove('folding');
+    cancelAnimationFrame(frame); frame=0;activeUntil=0;dust.length=0;clock=0;
+    ctxSky.clearRect(0,0,sky.width,sky.height);
+  }
+  function play(target,frames,options) {
+    const a=target.animate(frames,{fill:'both',...options});opening.push(a);return a;
+  }
+  function center(node) {
+    const r=node.getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2,width:r.width};
+  }
+  function destination(a,b) {
+    return `translate(${a.x-b.x}px,${a.y-b.y}px) scale(${Math.min(.3,a.width/b.width)}) rotate(-11deg)`;
+  }
+  function fly(a) {
+    const b=center(sheet),wax=el('waxArt').cloneNode(false); wax.removeAttribute('id');
+    wax.style.cssText=`left:${a.x}px;top:${a.y}px;width:${a.width}px;height:${a.width}px`;
+    effects.append(wax);
+    play(wax,[{transform:'none'},{transform:'scale(.91) rotate(-6deg)',offset:.13},
+      {transform:'translateY(-16%) scale(1.25) rotate(13deg)',offset:.39,opacity:1},
+      {transform:`translate(${(b.x-a.x)*.55}px,${(b.y-a.y)*.65}px) scale(.43) rotate(48deg)`,opacity:0}],
+      {duration:555,easing:'ease-in-out'});
+    const span=Math.min(320,b.width*.63);
+    for(let i=0;i<52;i++){
+      const dot=document.createElement('i'),angle=random()*PI*2,rad=span*(.28+random());
+      const dx=cos(angle)*rad+(b.x-a.x)*.37,dy=sin(angle)*rad+(b.y-a.y)*.38;
+      dot.style.cssText=`left:${a.x}px;top:${a.y}px;width:${5+random()**2*16}px`;
+      effects.append(dot);
+      play(dot,[{opacity:0,transform:'scale(.25)'},{opacity:1,offset:.13},
+        {opacity:.86,transform:`translate(${dx*.81}px,${dy*.85-16}px) rotate(43deg)`,offset:.57},
+        {opacity:0,transform:`translate(${dx}px,${dy+51}px) scale(.24) rotate(103deg)`}],
+        {duration:540+random()*630,delay:97+random()*166,easing:'ease-out'});
+    }
+    play(sheet,[{transform:destination(a,b),opacity:0}, {opacity:1,offset:.35},
+      {transform:'translateY(-1.2%) scale(1.01) rotate(1deg)',offset:.79}, {transform:'none',opacity:1}],
+      {delay:182,duration:770,easing:'cubic-bezier(.17,.66,.25,1)'});
+    if(!landscape.matches){
+      post.classList.add('folding');
+      const unfolding=play(flap,[{transform:'rotateX(178deg)'},{transform:'rotateX(-4deg)',offset:.84},{transform:'rotateX(0deg)'}],
+        {delay:367,duration:687,easing:'cubic-bezier(.34,.12,.21,1)'});
+      unfolding.onfinish=()=>post.classList.remove('folding');
+    }
+    play(actions,[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:310,delay:720,easing:'ease-out'});
+    lightSky(4900);
+  }
+  function hide() {
+    if (!post.open || closing) return;
+    const animate=canAnimate() && !!sheet.animate && !post.classList.contains('folding');
+    closing=true;
+    const a=center(seal), b=center(sheet);
+    clearAnimation();
+    if(!animate || seal.hidden) return post.close();
+    post.classList.add('closing');
+    play(actions,[{opacity:1},{opacity:0}],{duration:160});
+    play(sheet,[{opacity:1,transform:'none'},{opacity:.97,offset:.5},{opacity:0,transform:destination(a,b)}],
+      {duration:386,easing:'cubic-bezier(.56,.04,.64,.65)'}).onfinish=()=>post.close();
+  }
+  seal.addEventListener('click',()=>{
+    if(post.open || seal.hidden) return;
+    const a=center(seal);closing=false;message.textContent='';
+    const animate=canAnimate() && !!sheet.animate;
+    post.classList.toggle('moving',animate);post.classList.remove('closing');
+    post.showModal();post.scrollTop=0;
+    document.dispatchEvent(new Event('winter:unseal'));
+    preparePrint(++revision);
+    if(animate) fly(a);
+  });
+  tuck.addEventListener('click',hide);
+  post.addEventListener('click',e=>{if(e.target===post)hide();});
+  post.addEventListener('cancel',e=>{e.preventDefault();hide();});
+  post.addEventListener('close',()=>{
+    revision++;clearAnimation();closing=false;
+    seal.querySelector('.seal-hint').textContent='再读一次';
+    seal.setAttribute('aria-label','再读一次印章里的悄悄话');
+    if(!seal.hidden)seal.focus({preventScroll:true});
+  });
+  listenMedia(landscape,()=>{if(post.open && !closing)clearAnimation();});
+  listenMedia(reduce,()=>{
+    if(post.open && reduce.matches){clearAnimation(); if(closing)post.close();}
+  });
+  document.addEventListener('visibilitychange',()=>{if(document.hidden && post.open) {clearAnimation();if(closing)post.close();}});
+  return post;
+}
+</script>
+  <script>async function loadLetter() {
+  const start=byId('start');
+  const params=new URLSearchParams(location.search);
+  const token=params.get('c')||'';
+  function trouble() {
+    byId('card').hidden=true;
+    start.hidden=false;
+    byId('startTitle').textContent='这封信还没送到';
+    byId('startText').textContent='链接不完整或已经被改动，请让寄信人重新分享原来的贺卡链接。';
+    return false;
+  }
+  if(!window.crypto||!crypto.subtle){byId('startText').textContent='请用新版微信或浏览器打开完整的 HTTPS 链接。';return false;}
+  if(!/^[A-Za-z0-9_-]{90,1760}$/.test(token)||params.getAll('c').length!==1)return trouble();
+  let note;
+  try {
+    const packet=unpackBytes(token),body=packet.slice(64);
+    const key=await crypto.subtle.importKey('jwk',{"kty":"EC","crv":"P-256","x":"IGGsHdYKB_CVfSTCeAl2Hg2pcqC4iNkonpPkXoiVzMo","y":"ig4epEOHrA8_8Xd2L1xRNa_GTAbWUm9YnDtRl_UVtIw","ext":true},{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+    if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,packet.slice(0,64),body))return trouble();
+    note=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(body));
+    if(!Array.isArray(note)||note.length!==4||!note.every((x,i)=>typeof x==='string' && x.length<=[20,100,20,60][i])||!note[1].trim()||!note[3].trim()) return trouble();
+  } catch (_) {return trouble();}
+  ['dear','largeText','from','postWords'].forEach((k,i)=>{byId(k).textContent=note[i];});
+  start.hidden=true;byId('card').hidden=false;
+  let own=false;
+  try {own=sessionStorage.getItem('post:'+location.pathname)===token.slice(0,32);}catch(_){}
+  if(own) showHandoff(token);
+  return true;
+}
+function showHandoff(token) {
+  const url=new URL('./',location.href);url.searchParams.set('c',token);
+  const stage=byId('handoff'),box=byId('address'),copy=byId('copyCard'),message=byId('copyMsg');
+  box.textContent=url.href; box.dir='ltr';
+  stage.hidden=false;
+  byId('closeHandoff').onclick=()=>{stage.hidden=true;byId('turn').focus({preventScroll:true});};
+  const select=()=>{
+    box.hidden=false; const range=document.createRange();range.selectNodeContents(box);
+    const sel=window.getSelection();if(sel){sel.removeAllRanges();sel.addRange(range);}
+  };
+  function legacyCopy(){
+    try {select();if(document.execCommand('copy')){box.hidden=true;window.getSelection().removeAllRanges();return true;}}catch(_){}
+    return false;
+  }
+  copy.onclick=async()=>{
+    let copied=false;
+    try {await navigator.clipboard.writeText(url.href);copied=true;}catch(_){copied=legacyCopy();}
+    if(copied){box.hidden=true;copy.textContent='再复制一次';message.textContent='已复制贺卡链接，回到微信聊天粘贴发送。';}
+    else{box.hidden=false;message.textContent='长按下方链接，全选复制后发给朋友。';select();box.scrollIntoView({block:'nearest'});}
+  };
+  if(!/MicroMessenger/i.test(navigator.userAgent))byId('shareStep').textContent='复制贺卡链接，粘贴到微信聊天里发送。';
+}
+
+// 翻页、移动端阅读顺序和统一时钟。所有动画都可暂停，离开页面不消耗绘制帧。
+document.addEventListener('DOMContentLoaded', async () => {
+  'use strict';
+  if (!await loadLetter())return;
+  const id = s => document.getElementById(s);
+  const card = id('card'), turn = id('turn'), toggle = id('toggle'), replay = id('replay');
+  const motion = id('motion'), status = id('status'), accept = id('accept'), read = id('read');
+  const actions = card.querySelector('.actions'), book = card.querySelector('.book');
+  const single = matchMedia('(max-aspect-ratio: 9/10), (max-width: 700px) and (max-aspect-ratio: 6/5)');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const label = (button,text) => button.querySelector('span').textContent = text;
+  const emit = name => document.dispatchEvent(new Event('winter:'+name));
+  let open=false, picture=false, autoRead=false, moving=!reduced.matches;
+  let scene, clock=0, elapsed=0, last=0, frame=0, flash, fade, reset;
+  bindReading();
+  const sky = createWinterSky(card);
+  const post = bindPostcard(() => moving && !reduced.matches);
+  const reading = () => id('reading').open || post.open;
+  function prepareTree() { return scene || (scene=createWinterTree(id('tree'))); }
+  function ambient() {
+    const page = card.querySelector('.front');
+    const points = [[193,344,1],[123,102,1],[579,388,1],[429,396],[71,373],[596,153],
+      [179,395],[210,408],[186,453],[237,447],[153,490],[100,504],[181,513],
+      [254,511],[296,551],[224,579],[151,581],[82,571],[141,623],[204,591],
+      [248,631],[304,622],[127,654],[76,689],[148,698],[212,692],[267,709],[326,701]];
+    for (const [x,y,star] of points) {
+      const bulb = document.createElement('i');
+      bulb.className=star?'bulb star':'bulb';
+      bulb.style.left = x*100/660+'%'; bulb.style.top = y*100/880+'%';
+      bulb.style.setProperty('--period', (1.35 + Math.random()*1.71)+'s');
+      bulb.style.setProperty('--delay', -6*Math.random()+'s');
+      page.append(bulb);
+    }
+  }
+  function refreshControls() {
+    const looking = single.matches && picture;
+    card.classList.toggle('show-picture', looking);
+    label(toggle, open ? (single.matches ? '合上':'合上贺卡') : '轻触打开贺卡');
+    label(replay, single.matches ? (moving?'重播':'看树') : '重播点灯');
+    replay.setAttribute('aria-label', single.matches && !moving ? '看圣诞树':'重播圣诞树点灯动画');
+    turn.setAttribute('aria-label', !open ? '打开圣诞贺卡' : single.matches ? (looking?'阅读祝福':'看圣诞树') : '合上圣诞贺卡');
+    id('letter').setAttribute('aria-hidden', !open || looking);
+    id('seal').hidden = !open || looking;
+    if (open && document.activeElement === read && !looking) accept.focus({preventScroll:true});
+  }
+  function showPicture(on) {
+    if (!open || !single.matches) return;
+    autoRead=false; picture=on; book.classList.add('panning');
+    refreshControls();
+    status.textContent=on ? '小鹿抬头望着雪地里的圣诞树。' : id('ink').innerText;
+  }
+  function startTree(delay, automatic) {
+    const tree=prepareTree();
+    elapsed=moving ? -delay:tree.finished;
+    autoRead=automatic && moving && single.matches;
+    tree.draw(Math.max(0,elapsed));
+  }
+  function flip() {
+    open=!open; picture=open && single.matches && moving;
+    book.classList.remove('panning');
+    card.classList.toggle('open',open);
+    if (open) startTree(reduced.matches?0:1.38, picture);
+    else { autoRead=false; resetAcceptance(); }
+    refreshControls();
+    turn.setAttribute('aria-expanded',open); toggle.setAttribute('aria-expanded',open);
+    status.textContent=!open?'贺卡已合上':picture?'小鹿仰望星空，圣诞树正从雪地里亮起来。':id('ink').innerText;
+    fade?.cancel();
+    if (moving && !reduced.matches && actions.animate) {
+      fade=actions.animate([{opacity:0},{opacity:0,offset:.65},{opacity:1}],{duration:1640,easing:'ease-out'});
+    }
+  }
+  replay.addEventListener('click', () => {
+    if (!moving && !single.matches) setMotion(true);
+    const panning=single.matches && !picture;
+    if (single.matches) showPicture(true);
+    resetAcceptance(); startTree(panning ? .75 : 0,false);
+    status.textContent=moving?'正在重新点亮圣诞树':'圣诞树已经点亮';
+  });
+  read.addEventListener('click', () => showPicture(false));
+  toggle.addEventListener('click', () => flip());
+  let start, swiped=false;
+  turn.addEventListener('pointerdown', e => {
+    swiped=false; start=[e.clientX,e.clientY];
+  });
+  turn.addEventListener('pointerup', e => {
+    if (!open || !single.matches || e.pointerType!=='touch' || !start) return;
+    const dx=e.clientX-start[0],dy=e.clientY-start[1];
+    if (Math.abs(dx)>Math.max(32,Math.abs(dy)*1.25)) {
+      swiped=true; showPicture(dx>0);
+    }
+  });
+  turn.addEventListener('click',e => {
+    if (swiped && e.detail) return;
+    if (open && !picture && card.classList.contains('compact-letter') && e.detail) {
+      const bounds = id('letter').getBoundingClientRect();
+      if (e.clientX >= bounds.left && e.clientX <= bounds.right) return id('zoom').click();
+    }
+    if (open && single.matches) showPicture(!picture);
+    else flip();
+  });
+  document.addEventListener('keydown', e => {
+    if (!open || reading() || e.defaultPrevented) return;
+    if (e.key==='Escape') { flip(); turn.focus({preventScroll:true}); }
+    if (single.matches && (e.key==='ArrowLeft'||e.key==='ArrowRight')) showPicture(e.key==='ArrowLeft');
+  });
+  function resetAcceptance() {
+    clearTimeout(reset); flash?.cancel();
+    label(accept,'收下这份祝福');
+    sky.clear();
+  }
+  accept.addEventListener('click', () => {
+    resetAcceptance();
+    sky.receive(moving);
+    emit('accept');
+    label(accept,'祝福已收下');
+    status.textContent='祝福已收下，圣诞快乐！';
+    if (moving && !reduced.matches && card.animate) {
+      flash=card.querySelector('.seal-light').animate([
+        {opacity:0},{opacity:.95,offset:.22},{opacity:.36,offset:.56},{opacity:0}
+      ], 1650);
+    }
+    reset=setTimeout(() => {
+      label(accept,'收下这份祝福');
+      if (!moving) sky.clear();
+    },3500);
+  });
+  function tick(now) {
+    frame=requestAnimationFrame(tick);
+    if (reading()) {last=now; return;}
+    if (now-last<1000/61) return;
+    const dt=Math.min((now-last)/1000,.09); last=now; clock+=dt;
+    sky.snow(clock,dt);
+    const glow=sky.burst(dt);
+    if (!open || !scene) return;
+    const prev=elapsed; elapsed+=dt;
+    if (elapsed<0) return;
+    if (prev<scene.starAt && elapsed>=scene.starAt && (!single.matches || picture)) emit('star');
+    // 进入阅读页后，屏幕外的树只保留收尾帧。
+    if (!single.matches || picture || elapsed<=scene.finished || prev<=scene.finished) scene.draw(elapsed,glow);
+    if (autoRead && elapsed>scene.finished+1.16) showPicture(false);
+  }
+  function resume() {
+    cancelAnimationFrame(frame);
+    if (moving && !document.hidden) {last=performance.now(); frame=requestAnimationFrame(tick);}
+  }
+  function setMotion(active) {
+    moving=active;
+    card.classList.toggle('still',!moving);
+    motion.setAttribute('aria-pressed',moving);
+    motion.title=moving?'暂停飘雪和星光':'开启飘雪和星光'; motion.setAttribute('aria-label',motion.title);
+    if (!moving) {
+      fade?.cancel(); resetAcceptance();
+      if (scene && open) {elapsed=scene.finished; scene.draw(elapsed);}
+      autoRead=false;
+    }
+    refreshControls(); resume();
+  }
+  motion.addEventListener('click', () => setMotion(!moving));
+  listenMedia(reduced, () => setMotion(!reduced.matches));
+  listenMedia(single, () => {
+    picture=open && !post.open && single.matches && !!scene && elapsed<scene.finished && moving;
+    autoRead=picture; refreshControls();
+  });
+  window.addEventListener('resize', sky.resize);
+  document.addEventListener('visibilitychange', resume);
+  ambient(); setMotion(moving);
+  if ('requestIdleCallback' in window) requestIdleCallback(prepareTree,{timeout:1700});
+  else setTimeout(prepareTree,270);
+});
+</script>
+  <!-- Font licence: assets/OFL.txt -->
+</body>
+</html>
