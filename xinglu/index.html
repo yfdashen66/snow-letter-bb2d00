@@ -1979,7 +1979,7 @@ function volume(){
 const reel=(()=>{
  const web=!!$('reel-files'), pieces=web?JSON.parse($('reel-files').textContent):null;
  const n=563,rate=30,block=64;
- const cache=new Map(),failed=new Set(),chunks=[],requests=[],lastTry=[],attempts=[];
+ const cache=new Map(),failed=new Set(),chunks=[],requests=[],lastTry=[],attempts=[],controllers=[];
  let frames=null,active=false,head=-1,ready=0,gen=0,broken=false,queued=false,outstanding=0;
  const indexAt=t=>Math.min(n-1, t<15.4?Math.floor(Math.max(0,t)*rate):462+Math.floor((t-15.4)*15+.00001));
  const dispose=entry=>{
@@ -1994,6 +1994,7 @@ const reel=(()=>{
    if(performance.now()-(lastTry[j]||-1e6)<900)return;
    lastTry[j]=performance.now();attempts[j]=(attempts[j]||0)+1;
    const ctl=typeof AbortController!=='undefined'?new AbortController():null;
+   controllers[j]=ctl;
    let timer;
    function resetTimeout(){
      clearTimeout(timer);
@@ -2024,10 +2025,10 @@ const reel=(()=>{
      chunks[j]=batch;
      if(active){fill();loadAhead()}
    }).catch(()=>{
-     if(!active)return;
+     if(!active||ctl&&ctl.signal.aborted&&controllers[j]!==ctl)return;
      if(attempts[j]>=3)broken=true;
      else setTimeout(()=>{if(active)loadAhead()},1200);
-   }).then(()=>{clearTimeout(timer);requests[j]=null;if(active&&!broken)loadAhead()});
+   }).then(()=>{clearTimeout(timer);if(controllers[j]===ctl){requests[j]=null;controllers[j]=null}if(active&&!broken)loadAhead()});
  }
  function loadAhead(){
    if(!web||!active||broken)return;
@@ -2102,6 +2103,7 @@ const reel=(()=>{
  }
  function stop(){
    active=false;gen++;queued=false;head=-1;ready=outstanding=0;
+   controllers.forEach((ctl,i)=>{if(ctl){controllers[i]=requests[i]=null;ctl.abort();lastTry[i]=-1e6}});
    cache.forEach(dispose);cache.clear();failed.clear();
  }
  function retry(){stop();broken=false;attempts.length=lastTry.length=0;start()}
@@ -2125,9 +2127,773 @@ const reel=(()=>{
  return {start,stop,retry,canStart,get,indexAt,percent,broken:()=>broken};
 })();
 
+function makeLightShow(c){
+const W=1920,H=1080,ART={starTime:21.02};
+function make(w,h){const el=document.createElement('canvas');el.width=w;el.height=h;return el}
+const keys=[[0,0],
+[0.8,0.8381],
+[1.6,1.6812],
+[2.37,2.5043],
+[3.12,3.3474],
+[4.17,4.1156],
+[4.93,4.8839],
+[5.43,5.1932],
+[5.59,5.3528],
+[5.98,5.5075],
+[6.21,5.8118],
+[6.49,6.1211],
+[6.71,6.34],
+[7.94,7.3633],
+[8.65,7.9769],
+[9.33,8.5955],
+[9.83,9.0594],
+[10.12,9.5283],
+[10.6,9.99],
+[10.74,10.145],
+[11.58,10.9252],
+[12.42,11.7134],
+[13.26,12.4816],
+[14.1,13.4045],
+[15.09,14.1778],
+[15.66,14.7914],
+[15.92,15.1007],
+[16.42,15.41],
+[17.81,16.4925],
+[18.63,17.2707],
+[20.12,18.5079],
+[21.02,18.9719],
+[22.17,20.3537],
+[22.77,20.9773],
+[24,22.082245]]
+;
+const pi = Math.PI,
+  T = pi * 2,
+  { sin, cos, exp, sqrt, pow } = Math;
+let seed = 39271;
+const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296,
+  range = (a, b) => a + (b - a) * rnd(),
+  many = (n, f) => Array.from({ length: n }, (_, i) => f(i)),
+  pick = (a) => a[Math.floor(rnd() * a.length)],
+  sat = (t) => Math.min(1, Math.max(0, t)),
+  mix = (a, b, t) => a + (b - a) * t,
+  S = (a, b, t) => {
+    let u = sat((t - a) / (b - a));
+    return u * u * (3 - 2 * u);
+  },
+  pulse = (t, w) => exp((-t * t) / (w * w));
+const layer = (fn, w, h) => {
+    let z = make(w, h);
+    fn(z.getContext("2d"));
+    return z;
+  };
+function stops(g, cols) {
+  cols.forEach((col, i) =>
+    Array.isArray(col) ? g.addColorStop(...col) : g.addColorStop(i / (cols.length - 1), col),
+  );
+  return g;
+}
+const grad = (d, y, Y, ...cols) => stops(d.createLinearGradient(0, y, 0, Y), cols);
+function dot(d, x, y, r, col) {
+  d.fillStyle = col;
+  d.beginPath();
+  d.arc(x, y, r, 0, T);
+  d.fill();
+}
+function line(d, p, w, col) {
+  d.lineWidth = w;
+  d.strokeStyle = col;
+  d.beginPath();
+  for (let [x, y] of p) d.lineTo(x, y);
+  d.stroke();
+}
+function poly(d, p, col) {
+  d.fillStyle = col;
+  d.beginPath();
+  for (let [x, y] of p) d.lineTo(x, y);
+  d.closePath();
+  d.fill();
+}
+const cache = {};
+function glow(d, x, y, r, col, a = 1, h = r) {
+  if (a <= 0.001 || r <= 0) return;
+  let k = (cache[col] || (cache[col] = layer(
+    (q) => {
+      q.fillStyle = stops(q.createRadialGradient(128, 128, 0, 128, 128, 128), [
+        col,
+        [0.12, col + "bd"],
+        [0.35, col + "53"],
+        [0.65, col + "13"],
+        col + "00",
+      ]);
+      q.fillRect(0, 0, 256, 256);
+    },
+    256,
+    256,
+  )));
+  let o = d.globalAlpha;
+  d.globalAlpha = sat(o * a);
+  d.drawImage(k, x - r, y - h, r * 2, h * 2);
+  d.globalAlpha = o;
+}
+function glint(d, x, y, r, col, a = 1, theta = 0) {
+  if (a < 0.01) return;
+  d.save();
+  d.translate(x, y);
+  d.rotate(theta);
+  d.globalAlpha *= sat(a);
+  glow(d, 0, 0, r * 1.6, col, 0.8);
+  for (let i = 0; i < 4; i++) {
+    let L = r * (i % 2 ? 0.76 : 1);
+    poly(
+      d,
+      [
+        [0, -L],
+        [-0.064 * r, 0],
+        [0.064 * r, 0],
+      ],
+      "#fffce9",
+    );
+    d.rotate(pi / 2);
+  }
+  dot(d, 0, 0, 0.12 * r, "#fff");
+  d.restore();
+}
+function star(d, x, y, r) {
+  const p = many(10, (i) => [
+    x + sin((i * pi) / 5) * r * (i % 2 ? 0.438 : 1),
+    y - cos((i * pi) / 5) * r * (i % 2 ? 0.438 : 1),
+  ]);
+  for (let i = 0; i < 10; i++)
+    poly(
+      d,
+      [[x, y], p[i], p[(i + 1) % 10]],
+      [
+        "#fffbe3",
+        "#df8c31",
+        "#fff2a0",
+        "#ffbf51",
+        "#fff7c8",
+        "#db7e2d",
+        "#ffe394",
+        "#ffbc42",
+        "#fffadc",
+        "#ffce6a",
+      ][i],
+    );
+  line(d, [...p, p[0]], 1.7, "#fff7c8");
+}
+// 所有画面由同一时间表回查，音效脚本沿相反方向读取这张表。
+function scoreTime(time) {
+  for(let i=1;i<keys.length;i++){
+    const [a,u]=keys[i-1],[b,v]=keys[i];
+    if(time<=v)return a+(b-a)*Math.max(0,(time-u)/(v-u));
+  }
+  return keys[keys.length-1][0];
+}
+function bez(p, u) {
+  let v = 1 - u;
+  return [0, 1].map(
+    (k) => v ** 3 * p[0][k] + 3 * v * v * u * p[1][k] + 3 * v * u * u * p[2][k] + u ** 3 * p[3][k],
+  );
+}
+function streak(fn, u, span, col, w, a, sparks = true) {
+  if (a < 0.003 || u < 0) return;
+  c.save();
+  c.lineCap = "round";
+  c.globalCompositeOperation = "lighter";
+  let prev;
+  for (let j = 0; j <= 48; j++) {
+    let v = j / 48,
+      z = u - span * (1 - v),
+      pt = fn(sat(z)),
+      [x, y] = pt;
+    if (prev && z > 0 && z <= 1) {
+      let g = a * v ** 1.45;
+      for (let [width, alpha, color] of [
+        [7, 0.055, col],
+        [2.7, 0.17, col],
+        [1, 0.75, col],
+        [0.36, 0.85, "#fffde3"],
+      ]) {
+        c.globalAlpha = sat(alpha * g);
+        line(c, [prev, pt], w * width, color);
+      }
+      if (sparks) {
+        c.globalAlpha = sat(g * 0.86);
+        let r = (1 - v) * 22;
+        dot(c, x + r * sin(z * 347), y + r * cos(z * 461), 1.4 + sin(z * 320), col);
+      }
+    }
+    prev = pt;
+  }
+  if (u <= 1) {
+    c.globalAlpha = sat(a);
+    glow(c, ...prev, w * 10, col, 0.83);
+    glint(c, ...prev, w * 4.1, "#fff3c3", 1, 0.15);
+  }
+  c.restore();
+}
+const colors = [
+  "#ff466e",
+  "#6afde4",
+  "#829aff",
+  "#d783ff",
+  "#fff8d3",
+  "#ff9769",
+  "#5fe797",
+  "#ffdc74",
+  "#8adfff",
+];
+const motes = many(2100, (i) => [rnd() * T, rnd(), rnd(), rnd(), i % 9]);
+function pigment(a, b, u) {
+  const p = parseInt(a.slice(1), 16),
+    q = parseInt(b.slice(1), 16);
+  return (
+    "#" +
+    [16, 8, 0]
+      .map((k) =>
+        Math.round(mix((p >> k) & 255, (q >> k) & 255, sat(u)))
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")
+  );
+}
+// Integral of smoothstep. Continuous angular velocity at launch and at the turn into the spiral.
+function rampTime(x, a, b) {
+  if (x < a) return 0;
+  if (x > b) return x - (a + b) * 0.5;
+  const v = (x - a) / (b - a);
+  return (b - a) * v * v * v * (1 - v * 0.5);
+}
+const TREE_FOOT = 7.925,
+  TREE_PEAK = 10.355;
+const bloom = (t) => S(TREE_FOOT, TREE_PEAK, t);
+function seedPath(t, j) {
+  const e = (j * T) / 9,
+    launch = 6.838 + 0.035 * (0.5 + 0.5 * sin(j * 3.57));
+  const d = Math.max(0, t - launch),
+    h = bloom(t - 0.041 * cos(e));
+  const fall = S(7.125, 7.975, t),
+    open = sat(d / 0.713);
+  const r = (1 - (1 - open) ** 2.48) * (352 + sin(j * 5.34) * 34 * (1 - fall)) * (1 - h) ** 0.89;
+  const theta =
+    0.29 + e + 0.82 * d + 3.79 * rampTime(t, 7.12, 7.95) + 0.26 * sin(e * 2.0 + d * 1.92) * sin(pi * fall);
+  const depth = cos(theta),
+    near = 1 + 0.113 * depth * open * (1 - 0.5 * fall);
+  const center = 540 - 39 * S(6.89, 7.16, t) + 303 * fall - 640 * h;
+  const tilt = mix(0.803, 0.168, S(7.18, 7.888, t));
+  const roll = -0.152 * sin(pi * fall);
+  const X = r * sin(theta) * near,
+    Y = depth * tilt * r * near;
+  return {
+    x: 960 + X * cos(roll) - Y * sin(roll),
+    y: center + Y * cos(roll) + X * sin(roll),
+    z: depth,
+    d: t - launch,
+    r,
+    h,
+  };
+}
+function braid(t, front) {
+  if (t < 6.838 || t > 10.91) return;
+  c.save();
+  c.lineCap = "round";
+  c.lineJoin = "round";
+  c.globalCompositeOperation = "lighter";
+  const grow = bloom(t),
+    spread = S(6.971, 7.395, t),
+    vanish = (1 - 0.87 * S(9.646, 10.13, t)) * (1 - S(10.13, 10.32, t));
+  for (let j = 0; j < 9; j++) {
+    const head = seedPath(t, j);
+    if (head.d <= 0) continue;
+    const dur = mix(0.41, 0.365, S(7.4, 8.2, t)),
+      col = pigment("#ffcd74", colors[j], spread);
+    const path = many(47, (i) => seedPath(t - ((46 - i) * dur) / 46, j));
+    const alive = S(0, 0.078, head.d),
+      fade = alive * (1 - 0.78 * S(9.72, 10.106, t)) * (1 - S(10.08, 10.32, t));
+    // Only the back half of each coil is occluded by the growing branches.
+    for (let k = 1; k < path.length; k++) {
+      const p = path[k - 1],
+        q = path[k],
+        v = k / 46;
+      if (q.d <= 0 || q.z >= 0 !== front) continue;
+      const n = 0.89 + 0.11 * q.z,
+        a = v ** 1.44 * fade * n;
+      const w = (3.24 - 0.85 * S(7.7, 8.3, t)) * (0.76 + 0.27 * v) * n;
+      const l = [
+        [p.x, p.y],
+        [q.x, q.y],
+      ];
+      for (let [width, opacity, color] of [
+        [8.5, 0.044, col],
+        [3.75, 0.142, col],
+        [1.32, 0.88, col],
+        [0.43, 0.88, "#fff6dc"],
+      ]) {
+        c.globalAlpha = sat(a * opacity);
+        line(c, l, w * width, color);
+      }
+      if (k % 2 === 0) {
+        c.globalAlpha = a * 0.88;
+        const rr = 1.3 + (1 - v) * 16;
+        dot(c, q.x + rr * sin(49 * q.d + j), q.y + rr * cos(63 * q.d + 5 * j), 1.26 + 0.85 * sin(81 * q.d), col);
+      }
+    }
+    // Residue is emitted at fixed times, rather than glued to the moving ribbon.
+    for (let k = Math.floor(t * 68); k >= (t - 0.73) * 68; k--) {
+      let emit = k / 68,
+        age = t - emit,
+        p = seedPath(emit, j);
+      if (p.d < 0.013 || p.z >= 0 !== front) continue;
+      const [ang, v, h, z] = motes[(k * 11 + j * 89) % motes.length];
+      const x = p.x + cos(ang) * age * (32 + 91 * v),
+        y = p.y + sin(ang) * age * 106 + 86 * age ** 2;
+      c.globalAlpha = fade * (1 - S(0.05, 0.44 + 0.28 * h, age)) * (0.3 + 0.66 * z);
+      if (v > 0.915) glint(c, x, y, 5 + 6 * z, col, 0.83, 0.2 + v * 2 * age);
+      else dot(c, x, y, 0.44 + z * 1.53, col);
+    }
+    if (head.z >= 0 !== front) continue;
+    let a = alive * vanish,
+      weight = (0.93 + 0.12 * head.z) * (1 + 0.22 * pulse(t - 7.19, 0.23));
+    c.globalAlpha = sat(a);
+    glow(c, head.x, head.y, 59 * weight, col, 0.46);
+    glow(c, head.x, head.y, 24 * weight, col, 0.97);
+    dot(c, head.x, head.y, 3.45 * weight, "#fffbe7");
+    glint(c, head.x, head.y, 15.5 * weight, col, 1, j * 0.76 + t * 0.74);
+  }
+  // The moving edge deposits the little points from which the needles emerge.
+  if (t > 7.57) {
+    for (const [a, h, v, z, i] of motes.slice(0,650)) {
+      const b = grow - h,
+        alpha = pulse(b, 0.124) * S(7.57, 8.02, t) * (1 - S(9.57, 10.15, t));
+      if (alpha < 0.02) continue;
+      const ang = a + t * 3.36;
+      if (cos(ang) >= 0 !== front) continue;
+      const r = (1 - h) ** 0.87 * (259 + v * 104) + b * 66,
+        x = 960 + r * sin(ang),
+        y = 809 - 637 * h + cos(ang) * r * 0.19 + b * 83;
+      c.globalAlpha = sat(alpha * z);
+      dot(c, x, y, 0.73 + v * 1.72, colors[i]);
+      if (v > 0.817) glow(c, x, y, 12, colors[i], 0.68);
+    }
+  }
+  c.restore();
+}
+const stag = (() => {
+  const img = make(684, 608),
+    d = img.getContext("2d");
+  const path = (s) => new Path2D(s);
+  const body = path(
+    "M-68 -3 C-70 -19 -56 -27 -40 -25 C-19 -23 -5 -21 19 -26 C34 -30 42 -44 54 -64 Q62 -74 71 -62 Q63 -49 61 -35 C60 -22 64 -12 57 3 Q50 19 29 20 C7 22 -7 10 -24 14 Q-38 16 -43 21 Q-61 23 -68 -3Z",
+  );
+  const head = path(
+    "M-7 -1 C-8 -13 5 -17 16 -13 Q20 -12 21 -8 L29 -3 Q36 2 43 2 Q49 5 44 11 L40 13 L22 12 Q13 18 3 11 Q-3 7 -7 -1 Z",
+  );
+  const stroke = (p, col, w) => {
+    d.strokeStyle = col;
+    d.lineWidth = w;
+    d.stroke(typeof p === "string" ? path(p) : p);
+  };
+  const fill = (p, col) => {
+    d.fillStyle = col;
+    d.fill(typeof p === "string" ? path(p) : p);
+  };
+  const edge = (p, r = 1) => {
+    stroke(p, "#ff9c3538", 5.4 * r);
+    stroke(p, "#ffc067a3", 2.24 * r);
+    stroke(p, "#fff1c5", 0.92 * r);
+  };
+  const gold = stops(d.createLinearGradient(-12, -36, 15, 31), [
+    "#fff2bdc8",
+    "#f2aa4b80",
+    "#99532539",
+    "#ffcd7a85",
+  ]);
+  const flakes = many(690, (i) => {
+    const x = -71 + ((i * 0.618033989) % 1) * 142,
+      y = -61 + ((i * 0.414213562) % 1) * 85;
+    return d.isPointInPath(body, x, y) ? [x, y, i * 0.773] : null;
+  }).filter(Boolean);
+  const plus = ([x, y], r, a) => [x + r * cos(a), y + r * sin(a)];
+  function limb(root, bones, widths, far) {
+    const p = [root];
+    for (const [length, angle] of bones) p.push(plus(p[p.length-1], length, angle));
+    const side = (sign) =>
+      p.map(([x, y], i) => {
+        const a = p[Math.max(0, i - 1)],
+          b = p[Math.min(i + 1, p.length - 1)],
+          normal = Math.atan2(b[1] - a[1], b[0] - a[0]) + pi / 2;
+        return plus([x, y], widths[i] * sign, normal);
+      });
+    const inner = side(-1),
+      outer = side(1);
+    d.save();
+    d.globalAlpha = far ? 0.58 : 0.965;
+    poly(d, [...inner, ...outer.slice().reverse()], far ? "#df8e47a6" : "#efb361b6");
+    line(d, inner, 3.2, "#ff993c64");
+    line(d, inner, 1.28, "#fff2bf");
+    line(d, outer, 1.03, "#ffca7a");
+    for (let i = 1; i < p.length - 1; i++) {
+      const [x, y] = p[i];
+      dot(d, x, y, widths[i] * 0.7, "#ffdfaabc");
+      if (i > 1) glow(d, x, y, 4.6, "#ffba54", 0.41);
+    }
+    const [x, y] = p[p.length-1],
+      a = bones[bones.length-1][1];
+    d.translate(x, y);
+    d.rotate(a);
+    fill("M-2 -1.7 Q2 -3.4 8 -.2 L7 1.4 L-1 2 Z", "#ffe4a1");
+    stroke("M-2 -1.7 Q2 -3.4 8 -.2", "#fffce7", 0.92);
+    d.restore();
+  }
+  function legs(q, far) {
+    const phase = q + (far ? 0.91 : -0.09);
+    const front = 0.5 + 0.5 * cos(phase + 0.43),
+      back = 0.5 + 0.5 * cos(phase - 0.56);
+    const knee = 0.5 + 0.5 * cos(phase - 0.22),
+      heel = 0.5 + 0.5 * cos(phase - 1.02);
+    limb(
+      [-49 + (far ? 5 : 0), 2],
+      [
+        [26, mix(0.588, 1.87, back)],
+        [32, mix(2.28, 2.79, back)],
+        [29, mix(1.12, 2.68, heel)],
+        [10, mix(0.83, 2.49, heel)],
+      ],
+      [12.4, 7.05, 3.29, 1.54, 1.77],
+      far,
+    );
+    limb(
+      [39 - (far ? 6 : 0), 5],
+      [
+        [20, mix(2.16, 0.7, front)],
+        [29, mix(1.04, 0.104, front)],
+        [27, mix(2.82, 0.32, knee)],
+        [11, mix(2.35, 0.7, knee)],
+      ],
+      [9.4, 5.31, 3.1, 1.73, 1.54],
+      far,
+    );
+  }
+  function rack(far, q) {
+    d.save();
+    d.translate(10, -11);
+    d.rotate(0.029 * sin(q - 0.55) + (far ? 0.32 : -0.053));
+    d.scale(far ? 0.76 : 1, far ? 0.93 : 1);
+    d.globalAlpha = far ? 0.73 : 1;
+    for (const [s, w] of [
+      ["M0 0 C-7 -15 -17 -14 -29 -20 C-43 -26 -51 -40 -46 -61", 2.63],
+      ["M-3 -6 Q6 -12 5 -25 Q4 -29 7 -34", 1.8],
+      ["M-22 -17 C-18 -26 -28 -36 -22 -47 Q-20 -51 -22 -54", 1.71],
+      ["M-24 -32 Q-34 -40 -32 -48", 1.32],
+      ["M-36 -24 Q-53 -24 -62 -42 L-66 -50", 1.9],
+      ["M-52 -31 Q-64 -32 -69 -39", 1.19],
+      ["M-46 -40 Q-37 -48 -40 -59", 1.73],
+      ["M-47 -52 Q-53 -58 -52 -65", 1.27],
+    ]) {
+      stroke(s, "#ef914044", w * 3.2);
+      stroke(s, "#ffca7d", w);
+      stroke(s, "#fff7da", w * 0.48);
+    }
+    for (const [x, y] of [
+      [-46, -61],
+      [-22, -54],
+      [-66, -50],
+      [7, -34],
+    ]) {
+      glow(d, x, y, 6.9, "#ffc563", 0.51);
+      dot(d, x, y, 1.04, "#fffae4");
+    }
+    d.restore();
+  }
+  return function drawStag(q, t) {
+    d.setTransform(1,0,0,1,0,0);
+    d.clearRect(0, 0, img.width, img.height);
+    d.save();
+    d.translate(332, 336);
+    d.scale(2, 2);
+    d.lineJoin = d.lineCap = "round";
+    legs(q, true);
+    d.save();
+    d.translate(-61, -11);
+    d.rotate(-0.25 + 0.15 * cos(q - 0.5));
+    const tail = "M0 0 C-8 -1 -14 -5 -18 -18 C-10 -12 -3 -18 4 -3Z";
+    fill(tail, "#ffc775c2");
+    edge(tail, 0.76);
+    d.restore();
+    fill(body, gold);
+    stroke("M-68 -2 C-70 -19 -56 -27 -40 -25 C-19 -23 -5 -21 19 -26 C34 -30 42 -44 54 -64", "#ffbc5e83", 4.5);
+    edge("M-68 -2 C-70 -19 -56 -27 -40 -25 C-19 -23 -5 -21 19 -26 C34 -30 42 -44 54 -64", 1.15);
+    edge("M71 -62 Q63 -49 61 -35 C60 -22 64 -12 57 3 Q50 19 29 20 C7 22 -7 10 -24 14 Q-38 16 -43 21", 0.91);
+    // Fine fur at the throat and a turned-up tail. A few points catch the light.
+    fill("M64 -53 Q56 -33 66 -21 L61 -23 L65 -13 L59 -16 L60 -7 Q51 -17 53 -28Z", "#ffe3a4aa");
+    stroke(
+      "M-61 0 Q-29 -20 -5 -12 T42 -31 M-48 9 Q-20 -8 13 5 T52 -11 M-55 -15 Q-17 -5 21 -19 L47 -40",
+      "#ffe5a58c",
+      0.77,
+    );
+    for (const [x, y, i] of flakes) {
+      const lum = 0.5 + 0.5 * sin(i + t * 4.19);
+      dot(d, x, y, 0.3 + 0.68 * lum, "#fff0c0bc");
+    }
+    legs(q, false);
+    stroke("M-64 8 Q-61 -9 -43 -9 Q-33 -5 -37 6 M45 -15 Q30 -10 35 5", "#ffdd958f", 1.14);
+    d.save();
+    d.translate(59, -60);
+    d.rotate(-0.106 + 0.066 * sin(q + 0.7));
+    rack(true, q);
+    fill("M2 -10 Q-4 -22 -24 -19 Q-14 -4 3 -5Z", "#edb962dc");
+    edge("M2 -10 Q-4 -22 -24 -19 Q-14 -4 3 -5", 0.71);
+    fill(head, "#efb262ac");
+    edge(head, 0.87);
+    stroke("M16 2 Q18 6 25 7 L37 9", "#ffd381", 1.05);
+    rack(false, q);
+    dot(d, 16, -2.3, 2.24, "#6b402c");
+    dot(d, 16.86, -3.2, 0.94, "#fff9df");
+    dot(d, 44, 5.5, 2.27, "#ffb275");
+    glow(d, 44, 5.5, 7.9, "#ff9446", 0.76);
+    d.restore();
+    edge("M36 -39 Q48 -32 61 -35", 1.23);
+    glint(d, 55, -31, 7.8, "#ffcc63", 0.9, t * 0.69);
+    glint(d, -42, -19, 6.34, "#ffc870", 0.63 + 0.28 * sin(t * 7), -0.26);
+    glint(d, 6, -8, 4.89, "#ffd78d", 0.83, 0.71);
+    d.restore();
+    return img;
+  };
+})();
+const strideAt = (t) => T * ((t - 10.74) * 1.19 + 0.018 * sin((t - 10.74) * 3.3));
+function flight(t) {
+  const u = (t - 10.36) / 4.33,
+    q = strideAt(t);
+  const x = -182 + 2292 * u + 22 * sin(u * T),
+    s = 0.8 + 0.21 * sin(pi * u) ** 2 + 0.21 * sin(2.0 * pi * u) ** 2;
+  const y =
+    679 - 446 * u - 161 * sin(pi * u) - 68 * sin(T * u * 1.12) + 43 * sin(3.81 * pi * u + 0.15) - 17 * cos(q);
+  const tilt =
+    Math.atan((-446 - 506 * cos(pi * u) - 478 * cos(1.12 * T * u) + 514 * cos(3.81 * pi * u + 0.15)) / 2292) +
+    0.063 * sin(q - 0.8);
+  return { x, y, s, tilt, q };
+}
+function starDeer(t) {
+  if (t < 10.36 || t > 15.28) return;
+  const hero = flight(t),
+    a = S(10.36, 10.72, t) * (1 - S(14.53, 15.28, t));
+  c.save();
+  c.globalCompositeOperation = "lighter";
+  c.lineCap = "round";
+  function wake(time, j) {
+    const { x, y, s, tilt, q } = flight(time),
+      d = t - time;
+    const r = 58 + sin(q) * 8;
+    return [
+      x - r * s * cos(tilt) - 4 * d,
+      y -
+        r * s * sin(tilt) +
+        s * (12 + sin(q - 0.46) * 8) +
+        42 * d * d +
+        sin(11 * time + pi * j) * 21 * (d + 0.14),
+    ];
+  }
+  for (let j = 0; j < 2; j++) {
+    let prev;
+    for (let i = 0; i <= 88; i++) {
+      let u = i / 88,
+        p = wake(t - (1 - u) * 1.16, j);
+      if (prev) {
+        const k = u ** 1.88 * a;
+        for (const [w, v] of [
+          [18, 0.023],
+          [6, 0.074],
+          [1.16, 0.57],
+        ]) {
+          c.globalAlpha = k * v;
+          line(c, [prev, p], w, j ? "#97ddff" : "#f6b253");
+        }
+      }
+      prev = p;
+    }
+  }
+  for (let k = Math.floor(t * 139); k > (t - 1.34) * 139; k--) {
+    const [angle, h, v, z] = motes[(k * 13) % 2100],
+      d = t - k / 139,
+      loc = wake(k / 139, k % 2);
+    const x = loc[0] - 31 * v * d + cos(angle) * (18 + 43 * d) * v,
+      y = loc[1] + sin(angle) * (11 + 91 * d) * v + 18 * h * d;
+    const alpha = (1 - S(0.008, 0.53 + 0.776 * h, d)) * (0.32 + 0.67 * z) * a;
+    if (alpha < 0.015 || x < -18 || x > 1939) continue;
+    const col = k % 5 === 0 ? "#b5e6ff" : "#ffd58a";
+    c.globalAlpha = alpha;
+    if (z > 0.96) glint(c, x, y, 4.8 + 8.1 * v, col, 0.83, 0.28 + 1.9 * h * d);
+    else {
+      dot(c, x, y, 0.48 + 1.45 * h, col);
+      if (v > 0.79) glow(c, x, y, 11, col, 0.6);
+    }
+  }
+  const { x, y, s, tilt, q } = hero;
+  if (x > -234 && x < 2146) {
+    c.globalAlpha = a;
+    c.translate(x, y);
+    c.rotate(tilt);
+    c.scale(s, s);
+    glow(c, 0, -18, 201, "#ee9634", 0.135, 136);
+    const sprite = stag(q, t);
+    c.globalAlpha = a * 0.94;
+    c.drawImage(sprite, -166, -168, 342, 304);
+  }
+  c.restore();
+}
+
+const fireworks = many(2, (j) =>
+  many(78, (i) => [
+    (T * (i + rnd())) / 78,
+    range(0.5, 1.04) * (i % 4 ? 1 : 0.63),
+    range(0.84, 1.41),
+    pick(j ? ["#ffb68b", "#ffc8b8", "#fff7bb"] : ["#a6ecff", "#ffdf9e", "#fdfaf2"]),
+  ]),
+);
+// ── 04 · 两朵烟花，余烬渐冷成雪 ─────────────────────────────────────────────
+function starShell(j, s, x, y) {
+  if (s < 0 || s > 2.19) return;
+  const hue = j ? "#ff9b72" : "#70d8ff";
+  const pearl = j ? "#ffe9b8" : "#d1f1ff";
+  c.save();
+  c.globalCompositeOperation = "lighter";
+  c.lineCap = "round";
+  glow(c, x, y, 340, hue, 0.32 * pulse(s - 0.184, 0.303));
+  glow(c, x, y, 221, "#ffe2a7", 0.86 * pulse(s, 0.132));
+  glint(c, x, y, 44, "#fff4da", pulse(s - 0.017, 0.108), 0.34);
+  for (const [i, [angle, r, life, orig]] of fireworks[j].entries()) {
+    const [b, h, v, z] = motes[i + 211 * j],
+      spray = i % 5 === 0,
+      spark = i % 4 === 1;
+    const a = angle + 0.13 * sin(4 * angle) * (j ? 1 : -1) + 0.035 * cos(12 * angle),
+      w = 1.02 + 1.23 * z;
+    const gravity = (spray ? 131 : 86) * (0.89 + 0.23 * r),
+      k = 2.93 + 0.64 * h;
+    const radius = (j ? 246 : 261) * r * (spray ? 0.764 : 1);
+    const dur = life * (spray ? 1.231 : 1.025);
+    const power = (1 - S(0.343, dur, s)) * S(0, 0.038, s);
+    if (power < 0.009) continue;
+    const at = (u) => {
+      const d = (1 - exp(-k * u)) * radius;
+      return [x + cos(a) * d + sin(b) * u * u * 12, y + sin(a) * d + gravity * u ** 1.92];
+    };
+    const pos = at(s),
+      col = spray ? "#ffe395" : orig;
+    const alpha = power * (0.66 + 0.32 * sin(a * 79.1 + s * (18 + 10 * h))) * (0.62 + 0.38 * S(0.09, 0.32, s));
+    let prev = pos;
+    for (let m = 1; m <= 7; m++) {
+      const q = at(Math.max(0, s - m * (0.022 + 0.015 * v)));
+      c.globalAlpha = alpha * (1 - (m - 1) / 7) ** 1.34;
+      line(c, [prev, q], w * (1 - (m - 1) * 0.092), col);
+      if (spray || spark) {
+        c.globalAlpha *= 0.14;
+        line(c, [prev, q], w * 3.96, col);
+      }
+      prev = q;
+    }
+    c.globalAlpha = power * (0.6 + 0.4 * sin(27 * s + i) ** 2);
+    dot(c, ...pos, 1.26 + 1.25 * z, pearl);
+    glow(c, ...pos, 10 + 9 * h, col, 0.82);
+    if (spark) glint(c, ...pos, 6.33 + 4 * z, orig, 0.44 + 0.56 * cos(18 * s + i), 0.3);
+  }
+  // The quiet sparks linger after the main sphere, with a downward drift in the wind.
+  for (let i = 0; i < 110; i++) {
+    const [u, h, v, z] = motes[i + 540 + 344 * j],
+      t0 = 0.38 + 0.51 * h,
+      age = s - t0;
+    if (age <= 0) continue;
+    const d = (1 - exp(-3.6 * t0)) * (109 + 145 * v),
+      a = S(0, 0.135, age) * (1 - S(0.122, 0.46 + z * 0.83, age));
+    if (a < 0.013) continue;
+    const X = x + cos(u) * (d + age * (17 + 30 * h)) - age * 10,
+      Y = y + sin(u) * (d + age * 30) + 38 * t0 * t0 + age * (64 + 71 * v) + 41 * age * age;
+    c.globalAlpha = a * (0.41 + 0.51 * sin(13.34 * s + 43 * h) ** 4);
+    if (i % 23 === 0) glint(c, X, Y, 7.8, pearl, 0.79, 0.37);
+    else dot(c, X, Y, 0.62 + 1.42 * z, age > 0.46 ? "#e7faff" : pearl);
+  }
+  c.restore();
+}
+
+function crown(t) {
+  let a = S(14.89, 15.22, t);
+  if (!a) return;
+  let b = pulse(t - 15.09, 0.175) + pulse(t - ART.starTime, 0.17) + .76*pulse(t-22.77,.12);
+  c.save();
+  c.globalAlpha = a;
+  const warm = .95+.05*cos(t*4.25);
+  glow(c,960,149,125,"#ffd98a",.39+.31*b);
+  glow(c,960,149,61,"#ffe8a6",.72);
+  glow(c,960,149,310,"#fff4cf",.54+.35*b,1.12+b*2.7);
+  for(let k=0;k<8;k++){
+    const angle=k*pi/4+.48+.023*sin(t*1.6+k),len=(52+22*sin(k*1.8))*(1+.32*b);
+    c.globalAlpha=a*(.22+.16*cos(t*2.6+k));
+    line(c,[[960+12*cos(angle),149+12*sin(angle)],[960+len*cos(angle),149+len*sin(angle)]],.87,"#fff3cf");
+  }
+  c.globalAlpha=a;
+  star(c,960,149,(26*warm+5*b)*a);
+  glow(c,960,149,31,"#fff6d8",.52);
+  glint(c,960,149,7+3*sin(t*4)+48*b,"#fffbd2",1,.04);
+  glow(c,960,149,380,"#ffdf97",b*.73,5);
+  c.restore();
+  for (let j = 0; j < 2; j++) {
+    let x = j ? 1518 : 393,
+      y = j ? 293 : 339,
+      s = t - 15.66 - j * 0.26;
+    streak(
+      (u) =>
+        bez(
+          [
+            [960, 149],
+            [mix(960, x, 0.45), 54],
+            [x, 120],
+            [x, y],
+          ],
+          u,
+        ),
+      (s + 0.53) / 0.53,
+      0.52,
+      j ? "#ffbe6d" : "#95e9ff",
+      3.7,
+      1 - S(0, 0.29, s),
+    );
+    starShell(j, s, x, y);
+  }
+}
+return function play(t,r){
+ const x=scoreTime(t);
+ c.save();
+ c.translate(r.x,r.y);c.scale(r.w/W,r.h/H);
+ c.beginPath();c.rect(0,0,W,H);c.clip();
+ if(x<6.86){
+    c.save();c.globalCompositeOperation='lighter';c.lineCap='round';
+    const spin=S(0,4.9,x),bend=.34*sin(pi*spin),q=S(4.66,6.83,x);
+    for(let j=0;j<9;j++){
+      const theta=T*j/9+.31, col=colors[j];
+      const trail=u=>{
+         const f=S(0,1.7,u),rad=(.98+.08*cos(2*u+j))*mix(1290,319,f)*(1-S(4.66,6.83,u));
+         const a=theta+.85*u+.48*sin(.83*u)+bend;
+         return [960+cos(a)*rad,540+sin(a)*rad*(.81+.21*cos(u*1.4))];
+      };
+      streak(z=>trail(x-.84*(1-z)),1,1,col,3.5,1-S(6.59,6.85,x),false);
+    }
+    glow(c,960,540,250,'#ffdd97',.8*q);
+    glint(c,960,540,46,'#fff1ca',pulse(x-6.75,.25),x);
+    c.restore();
+ }
+ if(x>6.83&&x<10.92){braid(x,false);braid(x,true)}
+ if(x>10.35&&x<15.29)starDeer(x);
+ if(x>14.88)crown(x);
+ c.restore();
+}
+}
+
 let lastPaint=0,lastFrame=-1,moveAt=0,settled=false,sourceURL='';
 let buffering=false,bufferSince=0,isReady=false,audioOK=false,playToken=0,waitingSince=0,lastSound=0;
 let manualTime=0,manualTick=0,waitTick=0,lastShown=-1;
+let light=false,drawLights=null,lastChime=-1,soundTried=false;
+const chimes=[71,78,83,80,78,75,73,66,71,78,83,85,87,83,80,78];
 function letterFromLink(){
  let mark=location.hash.slice(1);
  if(!mark.startsWith('gift='))return null;
@@ -2162,6 +2928,7 @@ function endBuffer(){
 }
 function stop(){
  playToken++;held=false;isReady=false;audioOK=false;
+ light=false;lastChime=-1;soundTried=false;delete world.dataset.light;
  video.pause();time=tail=manualTime=0;lastFrame=lastShown=-1;
  if(ink){ink.dispose();ink=null}
  if(audioOut)audioOut.gain.value=0;
@@ -2215,6 +2982,15 @@ function beginBuffer(now,first){
    $('actions').hidden=true;
    if(first){scene(cover,resting(false),1);atmosphere(clock,false)}
  }
+ if(now-bufferSince>=5000&&$('reel-files')){
+   light=true;isReady=true;world.dataset.light='true';reel.stop();endBuffer();
+   moveAt=now;dirty=true;lastFrame=-1;lastShown=-1;
+   if(!drawLights)try{drawLights=makeLightShow(c)}catch(_){drawLights=false}
+   playMedia();
+   tip('网络较慢，已切换到轻量动画。');
+   setTimeout(()=>{if($('notice').textContent.includes('轻量动画'))tip()},2200);
+   return;
+ }
  if(!waitTick||now-waitTick>180){
    waitTick=now;
    const bad=reel.broken()||now-bufferSince>12000;
@@ -2255,7 +3031,12 @@ function finish(){
 function movieTime(now,elapsed){
  if(held||buffering)return time;
  if(!audioOK){
-   manualTime+=clamp((now-manualTick)/1000,0,.15);manualTick=now;return manualTime;
+   manualTime+=clamp((now-manualTick)/1000,0,.15);manualTick=now;
+   if(light&&audio&&!muted){
+     const beat=Math.floor(manualTime/.79);
+     if(beat!==lastChime){ring(chimes[beat%chimes.length],.029);lastChime=beat}
+   }
+   return manualTime;
  }
  if(video.ended)return goldTitle.cut;
  const cur=video.currentTime||0;
@@ -2278,6 +3059,21 @@ function moviePaint(now,elapsed){
  let t=movieTime(now,elapsed);
  if(!held&&t>=goldTitle.cut-.006){enterTail();return}
  const frame=reel.indexAt(t);
+ if(light){
+   if(!dirty&&frame===lastFrame)return;
+   time=t;
+   const r=live(t);
+   scene(cover,r,0);
+   if(t<8.95){
+     c.fillStyle='rgba(8,14,38,'+(.96*(1-ease(6.25,8.95,t)))+')';c.fillRect(0,0,W,H);
+   }
+   if(t>18.97&&rose.naturalWidth){
+     c.save();c.globalAlpha=ease(18.97,20.36,t);scene(rose,r,0);c.restore();
+   }
+   if(drawLights)try{drawLights(t,r)}catch(_){drawLights=false}
+   atmosphere(clock,t<8.7);greeting(t);goldTitle.draw(t);
+   lastFrame=frame;lastShown=t;dirty=false;lastPaint=now;return;
+ }
  if(!dirty&&!buffering&&frame===lastFrame&&t<goldTitle.arrival)return;
  if(!dirty&&!buffering&&t===lastShown)return;
  const im=reel.get(t);
@@ -2343,6 +3139,11 @@ function loadRecipient(){
  }catch(e){invalid()}
 }
 video.addEventListener('seeked',()=>{dirty=true});
+video.addEventListener('canplay',()=>{
+ if(light&&!soundTried&&mode==='movie'&&!audioOK&&!muted&&!held&&!buffering&&!video.error&&time<20.9){
+   if(video.buffered.length&&video.buffered.end(video.buffered.length-1)>time+1){soundTried=true;playMedia()}
+ }
+});
 $('pause').onclick=()=>held?resume():pause();
 $('resume').onclick=resume;
 $('mute').onclick=()=>{
